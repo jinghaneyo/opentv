@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import type { StageActionKey, StageActionSequence } from '@shared/types';
-import { actionFrameCount, sampleAction } from '@shared/stage-action';
+import type { StageActionSequence } from '@shared/types';
+import { actionFrameCount, poseAction, type StageActionPose } from '@shared/stage-action';
 import { disposeObject3D } from '@/utils/viewport3d';
 import { dressCast } from './actionCast';
 import { buildStation } from './actionStation';
 import { actionImpact } from './actionImpact';
-import { applyActorPose, createArticulatedMannequin, updateMannequinTransform } from './mannequin';
+import { applyActorPose, applyFeet, createArticulatedMannequin, updateMannequinTransform } from './mannequin';
 
 export const fps = 24;
 
@@ -80,14 +80,15 @@ function actionGuides(scene: THREE.Scene, rigs: ReturnType<typeof createArticula
 }
 
 // 검토본과 제어 영상은 같은 리그, 카메라와 키프레임 변환을 사용한다.
-export function createActionStage(scene: THREE.Scene, initial: StageActionKey, aspect: number) {
+export function createActionStage(scene: THREE.Scene, initial: StageActionPose, aspect: number) {
   const camera = new THREE.PerspectiveCamera(40, aspect, 0.03, 100);
   const rigs = initial.actors.map(actor => createArticulatedMannequin(actor, { showLabel: false }));
   for (const rig of rigs) scene.add(rig.root);
-  function update(pose: StageActionKey) {
+  function update(pose: StageActionPose) {
     pose.actors.forEach((actor, index) => {
       updateMannequinTransform(rigs[index], actor);
       applyActorPose(rigs[index], actor.posePreset, actor.poseJoints);
+      if (pose.feet) applyFeet(rigs[index], pose.feet[index]);
     });
     camera.position.set(...pose.camera.position);
     camera.lookAt(...pose.camera.target);
@@ -98,7 +99,7 @@ export function createActionStage(scene: THREE.Scene, initial: StageActionKey, a
   return { camera, rigs, update };
 }
 
-export function actionPreview(canvas: HTMLCanvasElement, initial: StageActionKey, cel = false) {
+export function actionPreview(canvas: HTMLCanvasElement, initial: StageActionPose, cel = false) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(cel ? 1280 : 854, cel ? 720 : 480, false);
   const scene = new THREE.Scene();
@@ -122,7 +123,7 @@ export function actionPreview(canvas: HTMLCanvasElement, initial: StageActionKey
   const updateGuides = actionGuides(scene, rigs, cel);
 
   return {
-    draw(pose: StageActionKey) {
+    draw(pose: StageActionPose) {
       update(pose);
       animateCast?.(pose.frame);
       station?.(pose.frame);
@@ -153,7 +154,7 @@ export async function exportAction(
     await output.start();
     for (let frame = 0; frame < frameCount; frame++) {
       signal.throwIfAborted();
-      preview.draw(sampleAction(sequence, frame));
+      preview.draw(poseAction(sequence, frame));
       await source.add(frame / fps, 1 / fps);
       progress(frame + 1);
     }

@@ -35,11 +35,11 @@
 
 ### 기존 단위 시험
 
-액션 기능의 시험 6개 파일, 42건을 모두 읽고 실행했다. TypeScript 30건은 4.8초, Python 12건은 26.8초에 전부 통과했다.
+액션 기능의 시험 6개 파일, 45건을 모두 읽고 실행했다. TypeScript 33건은 5.4초, Python 12건은 26.8초에 전부 통과했다.
 
 | 파일 | 건수 | 대상 | 확인하는 규칙 |
 |---|---:|---|---|
-| `stage-action.test.ts` | 9 | `createActionSequence`, `extendActionSequence`, `sampleAction`, `isActionSequence` | 안무 타이밍, 전신이 화면에 들어오는지, 손 간격, 60초 확장 시 앞 240프레임 유지, 컷 경계, 손상 데이터 거부, 디스크 재개방 |
+| `stage-action.test.ts` | 12 | `createActionSequence`, `extendActionSequence`, `sampleAction`, `poseAction`, `isActionSequence` | 안무 타이밍, 전신이 화면에 들어오는지, 손 간격, 60초 확장 시 앞 240프레임 유지, 컷 경계, 손상 데이터 거부, 디스크 재개방, 디딘 발 고정(도약이 아니면 한 발은 바닥), 발차기, 이전 저장본의 동작 유지 |
 | `action-local.test.ts` | 13 | `runLocalAction`, `prepareWorkflow`, `localTransport` | 종류별 요청 형식, 클라우드 모델 차단, 위험 그래프 차단, 오류 구분, 취소·시간 초과, 입력 검사 |
 | `action-direct.test.ts` | 2 | `runLocalAction` 기본 전송 | 프록시 없이 내부 주소로 직접 전송, 이미지 업로드 형식 |
 | `action-production.test.ts` | 4 | `actionBinding`, `handleLocalAction`, 라우트 | 컷 지정 우선, 다른 모델로 자동 대체 금지, 크기·헤더 거부, 직접 연결만 허용 |

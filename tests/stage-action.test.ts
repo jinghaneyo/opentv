@@ -8,12 +8,12 @@ import * as THREE from 'three';
 import type { Stage3DActor } from '../shared/types.ts';
 import {
   ACTION_CUTS, actionCutIndex, actionFrameCount, createActionSequence, extendActionSequence,
-  isActionSequence, sampleAction,
+  isActionSequence, poseAction, sampleAction,
 } from '../shared/stage-action.ts';
 
 // 서버 tsconfig에는 웹 전용 @shared 별칭이 없으므로 런타임에서 실제 리그를 불러온다.
 const mannequinPath = '../web/src/components/workbenches/director3d/mannequin.ts';
-const { createArticulatedMannequin, applyActorPose, updateMannequinTransform } = await import(mannequinPath);
+const { createArticulatedMannequin, applyActorPose, applyFeet, updateMannequinTransform } = await import(mannequinPath);
 
 const actors: Stage3DActor[] = [
   { id: 'first', label: 'A', color: '#22d3ee', position: [9, 8, 7], height: 2.2, rotation: [1, 2, 3] },
@@ -349,5 +349,93 @@ test('실제 마네킹 리그에서 F144 손목 오차가 화면폭 2% 이내이
   } finally {
     if (descriptor) Object.defineProperty(globalThis, 'document', descriptor);
     else Reflect.deleteProperty(globalThis, 'document');
+  }
+});
+
+test('planted feet hold their ground through all 60 seconds without breaking the contact shots', () => {
+  const sequence = extendActionSequence(createActionSequence(actors));
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => ({ getContext: () => null }) } });
+  try {
+    const rigs = sampleAction(sequence, 0).actors.map(actor => createArticulatedMannequin(actor, { showLabel: false }));
+    const box = new THREE.Box3();
+    let previous: { x: number; z: number; low: number }[] = [];
+    let steps = 0;
+    for (let frame = 0; frame < 1440; frame++) {
+      const jumping = sampleAction(sequence, frame).actors.map((actor, index) => {
+        updateMannequinTransform(rigs[index], actor);
+        applyActorPose(rigs[index], actor.posePreset, actor.poseJoints);
+        return Math.min(...[rigs[index].leftAnklePivot, rigs[index].rightAnklePivot].map(ankle => box.setFromObject(ankle, true).min.y)) > 0.03;
+      });
+      const pose = poseAction(sequence, frame);
+      const feet = rigs.flatMap((rig, index) => {
+        updateMannequinTransform(rig, pose.actors[index]);
+        applyActorPose(rig, pose.actors[index].posePreset, pose.actors[index].poseJoints);
+        applyFeet(rig, pose.feet![index]);
+        return [rig.leftAnklePivot, rig.rightAnklePivot].map((ankle, side) => {
+          const at = ankle.getWorldPosition(new THREE.Vector3());
+          const goal = pose.feet![index][side].position;
+          assert.ok(at.distanceTo(new THREE.Vector3(...goal)) < 0.001, `F${frame} ${index}: leg cannot reach its foot`);
+          return { x: at.x, z: at.z, low: box.setFromObject(ankle, true).min.y };
+        });
+      });
+      feet.forEach((foot, i) => {
+        assert.ok(foot.low > -0.001, `F${frame} foot ${i}: below the floor ${foot.low}`);
+        if (ACTION_CUTS.includes(frame)) return;
+        const moved = Math.hypot(foot.x - previous[i].x, foot.z - previous[i].z);
+        if (foot.low < 0.01 && previous[i].low < 0.01) assert.ok(moved < 0.01, `F${frame} foot ${i}: slid ${moved}`);
+        if (previous[i].low < 0.01 && foot.low >= 0.01) steps++;
+      });
+      jumping.forEach((up, index) => assert.ok(up || Math.min(feet[index * 2].low, feet[index * 2 + 1].low) < 0.01,
+        `F${frame} actor ${index}: both feet left the floor`));
+      previous = feet;
+      if ([144, 336, 365, 394, 1136].includes(frame)) {
+        const wrist = (pivot: THREE.Group) => pivot.localToWorld(new THREE.Vector3(0.008, -0.28, 0));
+        const [a, b] = frame === 365 ? [rigs[0].rightElbowPivot, rigs[1].leftElbowPivot]
+          : [rigs[0].leftElbowPivot, rigs[1].rightElbowPivot];
+        assert.ok(Math.abs(wrist(a).y - wrist(b).y) < 0.01, `F${frame}: hands miss each other`);
+      }
+    }
+    assert.ok(steps > 40, `only ${steps} steps`);
+
+    const hip = rigs[0].leftHipPivot.getWorldPosition(new THREE.Vector3()).toArray() as [number, number, number];
+    const folded = { position: hip, yaw: 0, pitch: 0 };
+    applyFeet(rigs[0], [folded, folded]);
+    assert.ok(rigs[0].leftAnklePivot.matrixWorld.elements.every(Number.isFinite), 'a foot at the hip breaks the leg');
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'document', descriptor);
+    else Reflect.deleteProperty(globalThis, 'document');
+  }
+});
+
+test('works saved before planted feet keep their original motion', () => {
+  const { plantedFeet, ...saved } = extendActionSequence(createActionSequence(actors));
+  assert.equal(plantedFeet, true);
+  assert.equal(isActionSequence(saved), true);
+  for (const frame of [0, 100, 144, 182, 680, 1100]) assert.deepEqual(poseAction(saved, frame), sampleAction(saved, frame));
+});
+
+test('an edited leg can kick and an edited landing does not snap the feet', () => {
+  const edit = (frame: number, change: (actor: Stage3DActor) => void) => {
+    const sequence = createActionSequence(actors);
+    const key = sampleAction(sequence, frame);
+    change(key.actors[0]);
+    sequence.keys = [...sequence.keys.filter(item => item.frame !== frame), key].sort((a, b) => a.frame - b.frame);
+    return sequence;
+  };
+  const kick = poseAction(edit(30, actor => { actor.poseJoints!.leftLegSwing = Math.PI / 2; }), 30).feet![0];
+  assert.ok(kick[0].position[1] > 0.7, `kick reaches only ${kick[0].position[1]}`);
+  assert.ok(kick[1].position[1] < 0.06, `standing foot rose to ${kick[1].position[1]}`);
+
+  const wide = edit(10, actor => { Object.assign(actor.poseJoints!, { leftLegSwing: 0.6, rightLegSwing: -0.6 }); });
+  const hop = edit(30, actor => { actor.position[1] += 0.05; });
+  for (const sequence of [wide, hop]) {
+    for (let frame = 1; frame < 72; frame++) {
+      const [before, after] = [frame - 1, frame].map(at => poseAction(sequence, at).feet![0]);
+      after.forEach((foot, side) => {
+        const moved = Math.hypot(...foot.position.map((value, axis) => value - before[side].position[axis]));
+        assert.ok(moved < 0.1, `F${frame} foot ${side}: snapped ${moved}`);
+      });
+    }
   }
 });

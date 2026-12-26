@@ -157,6 +157,7 @@ function dressBody(rig: MannequinRig, teal: boolean) {
     const lower = s < 0 ? rig.leftElbowPivot : rig.rightElbowPivot;
     const hip = s < 0 ? rig.leftHipPivot : rig.rightHipPivot;
     const knee = s < 0 ? rig.leftKneePivot : rig.rightKneePivot;
+    const ankle = s < 0 ? rig.leftAnklePivot : rig.rightAnklePivot;
     const bulk = teal ? 0 : 8;
     fit(upper, piece => {
       const sleeve = piece(dye, [[-296, 48, 46], [-254, 57, 56], [-233, 54, 53],
@@ -206,10 +207,12 @@ function dressBody(rig: MannequinRig, teal: boolean) {
       boot(dye, [[-262, -180, 180], [-253, -180, 180], [-232, -180, 180]]);
       boot(ivory, [[-345, -27, 27], [-331, -32, 32]]);
       boot(steel, [[-317, -34, 34], [-303, -38, 38]]);
-      piece(leather, [[-447, 89, 52, 45], [-419, 89, 53, 45], [-397, 76, 52, 32],
-        [-379, 54, 46, 10], [-352, 44, 42]], 0.62);
-      const sole = piece(carbon, [[-460, 90, 54, 45], [-439, 90, 55, 45]], 0.6);
-      sole(teal ? ivory : brass, [[-452, -180, 180], [-441, -180, 180]]);
+    });
+    fit(ankle, piece => {
+      piece(leather, [[-37, 89, 52, 45], [-9, 89, 53, 45], [13, 76, 52, 32],
+        [31, 54, 46, 10], [58, 44, 42]], 0.62);
+      const sole = piece(carbon, [[-50, 90, 54, 45], [-29, 90, 55, 45]], 0.6);
+      sole(teal ? ivory : brass, [[-42, -180, 180], [-31, -180, 180]]);
     });
   }
 }

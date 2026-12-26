@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { StageActionSequence } from '@shared/types';
-import { actionFrameCount, sampleAction } from '@shared/stage-action';
+import { actionFrameCount, poseAction } from '@shared/stage-action';
 import { disposeObject3D } from '@/utils/viewport3d';
 import { createActionStage } from './actionPreview';
 import type { MannequinRig } from './mannequin';
@@ -94,7 +94,7 @@ export async function renderControls(
   signal.throwIfAborted();
   if (!Number.isInteger(start) || !Number.isInteger(frames) || start < 0 || frames < 1 ||
       start + frames > actionFrameCount(sequence)) throw new RangeError('Invalid action frame range');
-  const poses = Array.from({ length: frames }, (_, i) => sampleAction(sequence, start + i));
+  const poses = Array.from({ length: frames }, (_, i) => poseAction(sequence, start + i));
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;

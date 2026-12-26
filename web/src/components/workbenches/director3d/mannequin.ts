@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Stage3DActor, Stage3DPoseJoints, Stage3DPosePreset } from '@shared/types';
+import type { StageFoot } from '@shared/stage-action';
 
 export interface PosePresetSpec {
   id: Stage3DPosePreset;
@@ -179,11 +180,15 @@ export interface MannequinRig {
   rightElbowPivot: THREE.Group;
   leftHipPivot: THREE.Group;
   leftKneePivot: THREE.Group;
+  leftAnklePivot: THREE.Group;
   rightHipPivot: THREE.Group;
   rightKneePivot: THREE.Group;
+  rightAnklePivot: THREE.Group;
 }
 
 const BASE_PELVIS_Y = 0.9;
+const THIGH = 0.42;
+const SHIN = 0.41;
 
 function parseColorSafe(hex: string): THREE.Color {
   try {
@@ -336,8 +341,30 @@ export function applyActorPose(
 
   rig.leftKneePivot.rotation.set(0, 0, leftKneeBend);
   rig.rightKneePivot.rotation.set(0, 0, rightKneeBend);
+  rig.leftAnklePivot.rotation.set(0, 0, 0);
+  rig.rightAnklePivot.rotation.set(0, 0, 0);
 
   rig.root.updateMatrixWorld(true);
+}
+
+/** Bends each leg so its ankle lands on the given world position. Call after `applyActorPose`. */
+export function applyFeet(rig: MannequinRig, feet: [StageFoot, StageFoot]): void {
+  // Angle between sides a and b of a triangle, opposite side c
+  const corner = (a: number, b: number, c: number) => Math.acos((a * a + b * b - c * c) / (2 * a * b));
+  feet.forEach((foot, side) => {
+    const [hip, knee, ankle] = side
+      ? [rig.rightHipPivot, rig.rightKneePivot, rig.rightAnklePivot]
+      : [rig.leftHipPivot, rig.leftKneePivot, rig.leftAnklePivot];
+    const to = rig.pelvisPivot.worldToLocal(new THREE.Vector3(...foot.position)).sub(hip.position);
+    const down = Math.hypot(to.y, to.z);
+    const length = Math.max(THIGH - SHIN + 1e-6, Math.min(THIGH + SHIN - 1e-6, Math.hypot(to.x, down)));
+    hip.rotation.set(Math.atan2(-to.z, -to.y), 0, Math.atan2(to.x, down) + corner(THIGH, length, SHIN));
+    knee.rotation.set(0, 0, corner(THIGH, SHIN, length) - Math.PI);
+    hip.updateMatrixWorld(true);
+    ankle.quaternion.setFromEuler(new THREE.Euler(0, foot.yaw, foot.pitch))
+      .premultiply(knee.getWorldQuaternion(new THREE.Quaternion()).invert());
+    ankle.updateMatrixWorld(true);
+  });
 }
 
 /**
@@ -573,10 +600,13 @@ export function createArticulatedMannequin(
       new THREE.BoxGeometry(0.18, 0.058, 0.088),
       bodyMat,
     );
-    foot.position.set(0.045, -0.431, 0);
-    kneePivot.add(foot);
+    foot.position.set(0.045, SHIN - 0.431, 0);
+    const anklePivot = new THREE.Group();
+    anklePivot.position.set(0, -SHIN, 0);
+    anklePivot.add(foot);
+    kneePivot.add(anklePivot);
 
-    return { hipPivot, kneePivot };
+    return { hipPivot, kneePivot, anklePivot };
   };
 
   const leftLeg = buildLeg(-1);
@@ -620,8 +650,10 @@ export function createArticulatedMannequin(
     rightElbowPivot: rightArm.elbowPivot,
     leftHipPivot: leftLeg.hipPivot,
     leftKneePivot: leftLeg.kneePivot,
+    leftAnklePivot: leftLeg.anklePivot,
     rightHipPivot: rightLeg.hipPivot,
     rightKneePivot: rightLeg.kneePivot,
+    rightAnklePivot: rightLeg.anklePivot,
   };
 
   updateMannequinTransform(rig, actor);
