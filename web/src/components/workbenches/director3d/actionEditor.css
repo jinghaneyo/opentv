@@ -1,0 +1,73 @@
+.otv-action-entry {
+  position: absolute;
+  top: var(--od-space-14);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+.otv-action {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: auto;
+  color: var(--otv-text-1);
+  background: var(--otv-surface-1);
+}
+.otv-action-bar, .otv-action-cuts {
+  display: flex;
+  gap: var(--od-space-8);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.otv-action > .otv-action-bar {
+  padding: var(--od-space-12) var(--od-space-18);
+}
+.otv-action-bar strong { margin-right: auto; }
+.otv-action-bar output { font: 13px monospace; margin-right: auto; }
+.otv-action-bar span, .otv-action-panel p { font-size: var(--od-text-sm); color: var(--otv-text-2); }
+.otv-action-body {
+  flex: 1;
+  min-height: 235px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 274px;
+}
+.otv-action-screen {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  background: var(--od-inset);
+}
+.otv-action-screen canvas { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+.otv-action-panel {
+  overflow: auto;
+  padding: var(--od-space-16);
+  background: var(--otv-bg);
+}
+.otv-action fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.otv-action fieldset:disabled { pointer-events: none; opacity: .65; }
+.otv-action-field { margin-top: var(--od-space-10); font-size: var(--od-text-sm); }
+.otv-action-field output { float: right; font-variant-numeric: tabular-nums; }
+.otv-action-transport { padding: var(--od-space-14) var(--od-space-24) var(--od-space-18); }
+.otv-action-cuts {
+  margin-top: var(--od-space-12);
+  display: grid;
+  grid-template-columns: minmax(max-content, 3fr) minmax(max-content, 2fr) minmax(max-content, 2fr) minmax(max-content, 3fr);
+  gap: var(--od-space-4);
+  overflow-x: auto;
+}
+.otv-action-cuts button { background: var(--otv-bg); white-space: nowrap; }
+.otv-action-cuts-extended { display: flex; flex-wrap: nowrap; }
+.otv-action-cuts-extended button { flex: 0 0 auto; }
+.otv-action button[aria-pressed="true"] { color: var(--od-text); background: var(--od-raised); box-shadow: inset 0 -2px var(--od-accent); }
+.otv-action-keys { height: var(--od-space-8); position: relative; margin: var(--od-space-8) var(--od-space-6) 0; }
+.otv-action-keys i {
+  position: absolute;
+  width: var(--od-space-6);
+  height: var(--od-space-6);
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--od-accent);
+}
+@media (max-width: 700px) {
+  .otv-action-body { grid-template-columns: 1fr; grid-template-rows: minmax(170px, 1fr) 145px; min-height: 315px; }
+  .otv-action-transport { padding: var(--od-space-10); }
+}
