@@ -185,6 +185,8 @@ async function setup(t: TestContext) {
       sequence: async () => (await stage()).stage3d?.actionSequence,
       assets: async (): Promise<AssetItem[]> => (await api(project.id + '/assets')).assets,
       async open() {
+        // 서버에 저장된 뒤에도 브라우저가 응답을 받기 전에 떠나면 이탈 확인창이 떠서 이동이 멈춘다.
+        await page.evaluate(() => (window as Window & { flushCanvasSaves?: () => Promise<boolean> }).flushCanvasSaves?.());
         await page.goto(`http://127.0.0.1:${port}/projects/${project.id}/canvas/${canvas.id}`);
         await page.waitForSelector('[data-testid="open-director-3d-btn"]');
         await page.click('[data-testid="open-director-3d-btn"]');

@@ -8,6 +8,8 @@ export interface StageActionKey {
 
 export interface StageActionSequence {
   actorIds: [string, string];
+  /** 디딘 발을 땅에 고정한다. 이 값이 없는 저장본은 원래 동작을 유지한다. */
+  plantedFeet?: true;
   keys: StageActionKey[];
 }
 

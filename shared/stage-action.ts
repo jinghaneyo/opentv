@@ -35,9 +35,10 @@ const wristY = (-Math.cos(1.35) * 0.29 - Math.cos(1.6) * 0.28 + Math.sin(1.6) * 
 const CONTACT_X = wristX * Math.cos(0.12) + (0.43 + wristY) * Math.sin(0.12) + 0.044;
 
 // 발 메시의 바운딩 박스 최저점을 기준으로 보폭 사이에도 지면 높이를 유지한다.
+const shinAngle = (swing: number) => swing + (swing < 0 ? -0.32 : -0.14);
 function groundHeight(joints: Stage3DPoseJoints): number {
   const footY = (swing: number) => {
-    const bend = swing + (swing < 0 ? -0.32 : -0.14);
+    const bend = shinAngle(swing);
     return 0.88 - 0.42 * Math.cos(swing) + 0.045 * Math.sin(bend) - 0.431 * Math.cos(bend)
       - 0.09 * Math.abs(Math.sin(bend)) - 0.029 * Math.abs(Math.cos(bend));
   };
@@ -146,7 +147,7 @@ export function createActionSequence(actors: Stage3DActor[]): StageActionSequenc
   add(204, [-1.45, 0, 0.8], [-0.05, 0, 0], { ...GUARD, rightArmRaise: 0.2 }, GUARD, -0.4);
   add(216, [-1.6, 0, 0.6], [0.2, 0, -0.1], GUARD, GUARD, -0.2);
   add(239, [-1.8, 0, 0.3], [0.5, 0, -0.2], GUARD, GUARD);
-  return { actorIds: [actors[0].id, actors[1].id], keys };
+  return { actorIds: [actors[0].id, actors[1].id], plantedFeet: true, keys };
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -298,6 +299,138 @@ export function sampleAction(sequence: StageActionSequence, frame: number): Stag
   };
 }
 
+// mannequin.ts의 골반·허벅지·정강이·발목 높이다. REACH는 무릎이 완전히 펴지지 않게 남긴 다리 길이다.
+const HIP = 0.88;
+const THIGH = 0.42;
+const SHIN = 0.41;
+const ANKLE = 0.05;
+const REACH = 0.81;
+
+/** 발목의 월드 좌표와 발바닥의 방향·기울기(라디안). 기울기 0은 바닥에 평평한 상태다. */
+export interface StageFoot { position: Vector; yaw: number; pitch: number }
+export type StageActionPose = StageActionKey & { feet?: [StageFoot, StageFoot][] };
+type Ground = [x: number, z: number];
+type Step = { from: Ground; to: Ground; turn: [number, number]; start: number; frames: number };
+
+const gap = (a: Ground, b: Ground) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+// 한 컷 안에서 디딘 발은 고정하고, 몸이 멀어지면 도착할 자리로 한 발씩 옮긴다.
+// 컷마다 따로 계산해야 다른 컷을 고쳐도 이 컷의 동작이 바뀌지 않는다.
+function plantFeet(poses: Stage3DActor[]): { y: number; feet: [StageFoot, StageFoot] }[] {
+  const clamp = (frame: number) => Math.max(0, Math.min(poses.length - 1, frame));
+  const swings = poses.map(({ poseJoints: j }) => [j?.leftLegSwing ?? 0, j?.rightLegSwing ?? 0]);
+  const strides = swings.map(pair => pair.map(s => THIGH * Math.sin(s) + SHIN * Math.sin(shinAngle(s))));
+  // 달릴 때보다 크게(50~70도) 든 다리는 발차기로 보고 그 발만 원래 자세로 둔다.
+  const kicks = swings.map(pair => pair.map(s => Math.max(0, Math.min(1, (Math.abs(s) - 0.87) / 0.35))));
+  // 든 다리는 도약인지 판단할 때 곧게 편 것으로 본다. 그래야 남은 발로 버틴다.
+  const floor = poses.map((pose, f) => {
+    const [leftLegSwing, rightLegSwing] = swings[f].map((s, side) => s * (1 - kicks[f][side]));
+    return groundHeight({ ...pose.poseJoints, leftLegSwing, rightLegSwing });
+  });
+  const lift = poses.map((pose, f) => pose.position[1] - floor[f]);
+  // 달리기 키의 빠른 다리 흔들림을 평균해 자세가 의도한 보폭과 몸 높이만 남긴다.
+  const smooth = (value: (f: number) => number, f: number) => {
+    let sum = 0;
+    for (let i = -9; i < 9; i++) sum += value(clamp(f + i));
+    return sum / 18;
+  };
+  // 골반에서 앞으로 x만큼 떨어진 발의 바닥 좌표다. 왼쪽은 -Z다.
+  const under = (f: number, x: number, side: number): Ground => {
+    const { position: [px, , pz], rotationY: yaw = 0 } = poses[f];
+    const z = side ? 0.105 : -0.105;
+    return [px + x * Math.cos(yaw) + z * Math.sin(yaw), pz - x * Math.sin(yaw) + z * Math.cos(yaw)];
+  };
+  const home = poses.map((_, f) => [0, 1].map(side => under(f, smooth(i => strides[i][side], f), side)));
+
+  const at = [...home[0]];
+  const facing = [poses[0].rotationY ?? 0, poses[0].rotationY ?? 0];
+  const steps: (Step | undefined)[] = [undefined, undefined];
+  // 발을 뗀 정도. 0은 디딘 자리, 1은 원래 다리 자세다.
+  let release = lift[0] > 0.03 ? 1 : 0;
+  let drawn: StageFoot[] = [];
+  const track = poses.map((pose, f) => {
+    const base = lift[f] + smooth(i => floor[i], f);
+    const loose = [0, 1].map((side): StageFoot => {
+      const swing = swings[f][side];
+      const [x, z] = under(f, strides[f][side], side);
+      const y = base + HIP - THIGH * Math.cos(swing) - SHIN * Math.cos(shinAngle(swing));
+      return { position: [x, Math.max(ANKLE, y), z], yaw: pose.rotationY ?? 0, pitch: shinAngle(swing) };
+    });
+    const flying = lift[f] > 0.03;
+    for (const side of [0, 1]) {
+      const step = steps[side];
+      if (release && !flying) {
+        // 직전에 그린 자리에 그대로 착지한다.
+        at[side] = [drawn[side].position[0], drawn[side].position[2]];
+        facing[side] = drawn[side].yaw;
+        steps[side] = undefined;
+      } else if (step && f >= step.start + step.frames) {
+        at[side] = step.to;
+        facing[side] = step.turn[1];
+        steps[side] = undefined;
+      }
+    }
+    release = flying ? Math.min(1, Math.max(release + 1 / 12, (lift[f] - 0.03) / 0.12)) : 0;
+    const speed = gap(under(f, 0, 0), under(clamp(f + 6), 0, 0)) / 6;
+    const late = at.map((foot, side) => gap(foot, home[clamp(f + 6)][side]));
+    for (const side of late[0] >= late[1] ? [0, 1] : [1, 0]) {
+      // 도약이 아니면 한 발은 늘 땅을 디딘다.
+      if (flying || steps[side] || steps[1 - side] || late[side] < 0.1) continue;
+      // 한 걸음에 약 0.8m를 가도록 5~12프레임 동안 옮기되, 디딘 발이 닿는 동안에 끝낸다.
+      let frames = Math.max(5, Math.min(12, Math.round(0.8 / speed)));
+      while (frames > 5 && gap(at[1 - side], under(clamp(f + frames), 0, 1 - side)) > 0.45) frames--;
+      // 도약이나 다른 발의 발차기 전에 끝낼 수 없는 걸음은 시작하지 않는다.
+      if (lift[clamp(f + frames)] > 0.03 || kicks.slice(f, f + frames + 1).some(kick => kick[1 - side])) continue;
+      const land = clamp(f + frames + Math.round(frames / 2));
+      steps[side] = { from: at[side], to: home[land][side], turn: [facing[side], poses[land].rotationY ?? 0], start: f, frames };
+    }
+    // 들려 있던 발이 착지할 때 한 프레임에 떨어지지 않게, 낮은 발이 닿는 만큼씩만 내린다.
+    const sink = Math.max(0.06, Math.min(...drawn.map(foot => foot.position[1])) - ANKLE);
+    const feet = loose.map((free, side): StageFoot => {
+      const step = steps[side] ?? { from: at[side], to: at[side], turn: [facing[side], facing[side]], start: f, frames: 1 };
+      const t = (f - step.start) / step.frames;
+      const ease = t * t * (3 - 2 * t);
+      const arc = Math.sin(t * Math.PI);
+      const wide = Math.min(1, gap(step.from, step.to) / 0.6);
+      const loosened = Math.max(release, kicks[f][side]);
+      const height = Math.max(ANKLE + arc * (0.07 + 0.12 * wide), (drawn[side]?.position[1] ?? 0) - sink);
+      const planted: Vector = [lerp(step.from[0], step.to[0], ease), height, lerp(step.from[1], step.to[1], ease)];
+      return { position: vector(planted, free.position, loosened),
+        yaw: angle(angle(step.turn[0], step.turn[1], t), free.yaw, loosened), pitch: lerp(-0.5 * wide * arc, free.pitch, loosened) };
+    }) as [StageFoot, StageFoot];
+    drawn = feet;
+    return { base, feet };
+  });
+  // 발이 닿는 높이까지 골반을 낮춘다. 급히 주저앉지 않도록 앞뒤 프레임에 나누어 움직이고,
+  // 다리가 닿지 않을 만큼 빠른 이동에서도 약 0.3m까지만 낮춘다.
+  const drop = track.map(({ base, feet }, f) => Math.max(0, ...feet.map(({ position: [x, y, z] }, side) => {
+    const away = Math.min(0.62, gap([x, z], under(f, 0, side)));
+    return base + HIP - y - Math.sqrt(REACH * REACH - away * away);
+  })));
+  return track.map(({ base, feet }, f) => {
+    let most = drop[f];
+    for (let i = 1; i <= 12; i++) most = Math.max(most, drop[clamp(f - i)] - i * 0.015, drop[clamp(f + i)] - i * 0.015);
+    return { y: base - most, feet };
+  });
+}
+
+/** 화면과 영상에 그릴 자세다. 편집 키로 저장할 값은 `sampleAction`에서 얻는다. */
+export function poseAction(sequence: StageActionSequence, frame: number): StageActionPose {
+  const key = sampleAction(sequence, frame);
+  if (!sequence.plantedFeet) return key;
+  const cut = actionCutIndex(key.frame);
+  const start = ACTION_CUTS[cut];
+  const poses = Array.from({ length: (ACTION_CUTS[cut + 1] ?? FULL_FRAMES) - start }, (_, i) => sampleAction(sequence, start + i).actors);
+  const tracks = [0, 1].map(i => plantFeet(poses.map(pair => pair[i]))[key.frame - start]);
+  // 맞붙은 거리에서는 두 배우의 골반을 같은 만큼 낮춰 안무가 정한 손 높이를 유지한다.
+  const [a, b] = key.actors.map(source => source.position);
+  const close = Math.max(0, Math.min(1, (1.7 - gap([a[0], a[2]], [b[0], b[2]])) / 0.4));
+  const drops = tracks.map((track, i) => key.actors[i].position[1] - track.y);
+  const actors = key.actors.map((source, i) => ({ ...source,
+    position: [source.position[0], source.position[1] - lerp(drops[i], Math.max(...drops), close), source.position[2]] }));
+  return { ...key, actors: actors as [Stage3DActor, Stage3DActor], feet: tracks.map(track => track.feet) };
+}
+
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const finiteVector = (value: unknown): value is Vector => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 const finiteJoints = (value: unknown) => record(value) && JOINTS.every(joint => Number.isFinite(value[joint]));
@@ -305,6 +438,7 @@ const finiteJoints = (value: unknown) => record(value) && JOINTS.every(joint => 
 export function isActionSequence(value: unknown): value is StageActionSequence {
   if (!record(value) || !Array.isArray(value.actorIds) || value.actorIds.length !== 2 ||
     !value.actorIds.every(id => typeof id === 'string' && id.length > 0) || value.actorIds[0] === value.actorIds[1] ||
+    (value.plantedFeet !== undefined && value.plantedFeet !== true) ||
     !Array.isArray(value.keys) || value.keys.length < 4 || value.keys.length > FULL_FRAMES) return false;
   const ids = value.actorIds;
   const keys = value.keys;

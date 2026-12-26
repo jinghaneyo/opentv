@@ -3,7 +3,7 @@ import { Button } from 'open-design-ui/button';
 import { Slider } from 'open-design-ui/slider';
 import RiFilmLine from 'open-design-ui/icons/film-line';
 import type { StageActionKey, StageActionSequence, Stage3DState, Stage3DPoseJoints } from '@shared/types';
-import { ACTION_CUTS, actionCutIndex, actionFrameCount, createActionSequence, extendActionSequence, isActionSequence, sampleAction } from '@shared/stage-action';
+import { ACTION_CUTS, actionCutIndex, actionFrameCount, createActionSequence, extendActionSequence, isActionSequence, poseAction, sampleAction } from '@shared/stage-action';
 import { useI18n } from '@/store/useI18n';
 import { actionPreview, exportAction, fps } from './actionPreview';
 import { ActionProduction } from './ActionProduction';
@@ -54,6 +54,11 @@ type Props = {
 
 const degrees = 180 / Math.PI;
 
+function withKey(sequence: StageActionSequence, key: StageActionKey): StageActionSequence {
+  const keys = sequence.keys.filter(k => k.frame !== key.frame);
+  return { ...sequence, keys: [...keys, key].sort((a, b) => a.frame - b.frame) };
+}
+
 export function ActionEditor({ sequence, nodeId, onCommit, onClose, joints }: Props) {
   const t = useI18n().stageActors;
   const frameCount = actionFrameCount(sequence);
@@ -83,7 +88,10 @@ export function ActionEditor({ sequence, nodeId, onCommit, onClose, joints }: Pr
     preview.current = view;
     return () => view.dispose();
   }, [cel]);
-  useEffect(() => { preview.current?.draw(pose); }, [pose]);
+  useEffect(() => {
+    // 조절 중인 값은 키로 저장했을 때와 같은 발 위치로 미리 보여 준다.
+    preview.current?.draw(poseAction(draft?.frame === frame ? withKey(sequence, draft) : sequence, frame));
+  }, [sequence, draft, frame, cel]);
   useEffect(() => () => job.current?.abort(), []);
   useEffect(() => {
     setFrame(current => Math.min(current, frameCount - 1));
@@ -120,10 +128,8 @@ export function ActionEditor({ sequence, nodeId, onCommit, onClose, joints }: Pr
   }
 
   function commit(key?: StageActionKey) {
-    const keys = sequence.keys.filter(k => k.frame !== frame);
-    if (key) keys.push(key);
     setDraft(undefined);
-    onCommit({ ...sequence, keys: keys.sort((a, b) => a.frame - b.frame) });
+    onCommit(key ? withKey(sequence, key) : { ...sequence, keys: sequence.keys.filter(k => k.frame !== frame) });
   }
 
   function field(label: string, value: number, min: number, max: number,
