@@ -31,7 +31,7 @@
               "cc",
               "pre-bash"
             ],
-            "timeout": 5,
+            "timeout": 15,
             "statusMessage": "od-harness: pre-bash",
             "onFailure": "block"
           }
@@ -49,7 +49,7 @@
               "cc",
               "pre-edit"
             ],
-            "timeout": 5,
+            "timeout": 15,
             "statusMessage": "od-harness: pre-edit",
             "onFailure": "block"
           }
