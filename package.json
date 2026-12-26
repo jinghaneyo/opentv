@@ -93,6 +93,7 @@
     "jsonc-parser": "^3.3.1",
     "jszip": "^3.10.2",
     "lexical": "^0.54.0",
+    "mediabunny": "1.66.8",
     "open-design-ui": "^0.2.2",
     "pngjs": "^7.0.0",
     "proper-lockfile": "^4.1.2",

@@ -28,7 +28,9 @@ async function start(options: LaunchOptions) {
       userDataDir: join(home, 'profile'),
       env: {
         ...(options.env ?? baseEnv),
-        HOME: home, USERPROFILE: home, APPDATA: home, LOCALAPPDATA: home,
+        HOME: home, APPDATA: home, LOCALAPPDATA: home,
+        // Windows의 Chrome은 USERPROFILE이 임시 폴더이면 시작하지 못한다. 프로필은 userDataDir로 분리한다.
+        USERPROFILE: process.platform === 'win32' ? baseEnv.USERPROFILE : home,
         XDG_CONFIG_HOME: home, XDG_CACHE_HOME: home, XDG_DATA_HOME: home,
         TMPDIR: temp, TEMP: temp, TMP: temp,
       },

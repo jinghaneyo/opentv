@@ -2574,10 +2574,10 @@ export async function createServer(
   api.post('/local-h3/stop', async c => c.json({ stopped: await stopLocalH3(providers) }));
   api.post('/local-h3/cancel', (c) => c.json({ cancelled: cancelLocalH3(providers) }));
 
-  api.get('/local-h3/logs', async (c) => {
-    const status = getLocalH3LaunchStatus(providers);
-    return c.json(status);
-  });
+  api.get('/local-h3/logs', async c => c.json(getLocalH3LaunchStatus(providers)));
+  api.post('/action/local', async c => isLocalStudio(c) && basePath(c) === standaloneApiPrefix
+    ? (await import('./providers/action-route.ts')).handleLocalAction(c.req.raw)
+    : c.notFound());
 
   // ==================== USER SETTINGS & DIAGNOSTICS ====================
 

@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenTV · 액션 영화 제작 설계서</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#101314;--card:#1a1e20;--line:#34393a;--muted:#b2bbbc;--yellow:#f3d16c;--mint:#7de0c4;--red:#ff947c;color-scheme:dark}
+body{margin:0;background:var(--bg);color:#f1f3f2;font:15px/1.7 "Pretendard","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main,header,footer,nav{width:min(1180px,92%);margin:auto}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:19px 0;border-bottom:1px solid var(--line)}
+header b{font:bold 24px Arial;letter-spacing:-1px}header b:before{content:'▶';color:var(--yellow);margin-right:9px;font-size:19px}
+header a,.push{margin-left:auto}
+a{color:var(--mint);text-underline-offset:4px}
+small,.mono,code,output{font:13px/1.6 Consolas,monospace;letter-spacing:.03em}
+small,footer,p{color:var(--muted)}
+header small{border-left:1px solid #657072;padding-left:14px}
+nav{gap:24px;margin-bottom:32px;border-bottom:1px solid var(--line)}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:7px 13px;font-weight:bold}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);padding:16px 0 13px}
+nav button[aria-pressed=true]{color:var(--yellow);border-bottom-color:currentColor}
+button:hover{background:#ffffff0d}
+button:disabled{opacity:.3;cursor:default}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+h1,h2,h3,p{margin:0 0 10px}
+h1,h2,h3{line-height:1.35;letter-spacing:-.045em}
+h1{font-size:clamp(29px,4.1vw,52px);margin:6px 0 12px}
+h2{font-size:24px}h3{font-size:18px}
+.kicker{color:var(--yellow);font:bold 12px/1.6 Consolas,monospace;letter-spacing:.14em}
+.hero{display:grid;grid-template-columns:55% 45%;align-items:center;margin-bottom:25px}
+.hero p{max-width:520px}
+svg{display:block;width:100%;height:auto}
+section{margin-bottom:26px}
+.panel,details{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:22px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.accent{color:var(--mint)}
+.c0{--c:var(--mint)}.c1{--c:var(--yellow)}.c2{--c:var(--red)}
+.tag{color:var(--c);font-size:13px;font-weight:bold}
+#strip{display:flex;gap:3px;margin:20px 0 4px}
+#strip button{flex:var(--len);padding:0;min-width:0;height:67px;font:14px Consolas,monospace;background:color-mix(in srgb,var(--c) 16%,#111);border:0;border-top:4px solid var(--c);color:var(--c);border-radius:3px}
+#strip button[aria-pressed=true],#strip button:hover{background:var(--c);color:#101314}
+.ruler{display:flex;justify-content:space-between;color:var(--muted);font:12px Consolas,monospace}
+#inspector{margin-top:20px;border-top:1px solid var(--line);padding-top:20px}
+#inspector h2{margin:7px 0}
+#inspector .row{margin-bottom:10px}
+label{display:block;color:var(--muted);font-size:14px}
+input,select{background:#101314;border:1px solid #515759;border-radius:6px;padding:9px 12px;width:100%;margin-top:5px}
+select{color:white}
+header a,.notes,footer{font-size:13px}
+footer{padding:22px 0 44px;border-top:1px solid var(--line)}
+footer p{margin:0}
+main{min-height:65vh}
+summary{cursor:pointer;font-weight:bold}
+details{margin:10px 0;padding:15px 18px}
+details[open] summary{margin-bottom:14px}
+#filters [aria-pressed=true]{background:var(--yellow);color:#151716}
+#filters input{width:min(290px,100%);margin:0 0 0 auto}
+#matrix{margin-top:20px}
+#matrix button{display:flex;flex-direction:column;text-align:left;align-items:flex-start;gap:8px;font-weight:400;padding:18px;min-width:0}
+#matrix strong{font-size:18px}
+#matrix small{margin-top:auto;font-size:12px;overflow-wrap:anywhere;max-width:100%}
+#matrix span:not(.tag){color:var(--muted)}
+dialog{background:#1a1e20;color:white;border:1px solid #535957;width:min(760px,94vw);border-radius:12px;padding:24px}
+dialog::backdrop{background:#000b}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101314;color:#abedd9;padding:14px;font:13px/1.7 Consolas,monospace}
+ul,ol{padding-left:21px;margin:9px 0}
+li{margin-bottom:7px}
+.spaced{margin:27px 0 13px}
+.stage{display:flex;align-items:baseline;gap:16px;padding:18px 0;border-top:1px solid var(--line)}
+.stage>code{flex-shrink:0;color:var(--yellow)}
+.stage p{margin-bottom:4px}
+#cost output{display:block;font-size:21px;color:var(--mint);margin:10px 0}
+#cost .panel{padding:18px}
+#scope button,#list button{font-size:13px;font-weight:500;color:var(--mint)}
+#list button{width:100%;display:grid;grid-template-columns:60px 1fr 75px;text-align:left;margin:5px 0}
+[hidden]{display:none!important}
+@media(max-width:780px){
+.grid,.hero{grid-template-columns:1fr}
+.hero svg{max-height:185px}
+nav{gap:8px 18px;margin-bottom:20px}nav button{padding:9px 0;font-size:14px}
+.panel{padding:15px}header a{margin:0}header small{font-size:11px}
+#strip{display:grid;grid-template-columns:repeat(10,1fr)}
+#strip button{height:42px;font-size:12px}
+.ruler{display:none}
+#filters input{margin:0}
+.stage{gap:9px}#list button{grid-template-columns:48px 1fr 62px;padding:7px}
+}
+</style>
+<header><b>OpenTV</b><small>제작 설계서　/　ad532a1e</small><a href="opentv-flow.html">기존 소스 흐름도 ↗</a></header>
+<nav aria-label="설계서 목차">
+<button data-page="plan">01　1분 콘티</button>
+<button data-page="source">02　소스 분석</button>
+<button data-page="scope">03　MVP 범위</button>
+<button data-page="cost">04　GPU 예산</button>
+</nav>
+<main>
+<div id="plan">
+<section class="hero">
+<div><div class="kicker">PILOT 01　 /　 ACTION ANIMATION</div>
+<h1>두 사람의 액션을<br>60초에 담는 법</h1>
+<p>옥상에서 마주친 두 사람이 맨손 공방에서 빛을 쓰는 대결로 넘어간다. 첫 10초에 돌진과 접촉, 반격이 읽히는지 확인한 뒤 나머지 50초를 제작한다.</p>
+<small>콘티 제안　·　16:9　 /　24 fps　 /　1,440 프레임</small></div>
+<svg viewBox="0 0 500 270" role="img" aria-label="민트색 배우 A가 왼쪽에서 접근하고 주황색 배우 B가 손으로 막는 옥상 구도">
+<defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#343b3b"/></pattern></defs>
+<rect x="1" y="1" width="498" height="268" fill="url(#grid)" rx="12"/>
+<circle cx="260" cy="122" r="86" fill="#eee6d1"/>
+<path fill="#282f30" d="M0 207V170H55V144H95V180H127V155H161V193H300V167H348V146H422V170H450V122H500V207Z"/>
+<path stroke="#93978c" d="M0 208H500M0 248L200 208M500 248L300 208M250 270V208"/>
+<g fill="none" stroke="#101314" stroke-width="21" stroke-linecap="round" stroke-linejoin="round">
+<path d="M71 207L118 184L152 153L194 164L210 207M148 153L183 109L221 121L257 113M184 110L141 119L102 106M295 205L324 153L359 206M324 153L312 102L286 126L263 111M311 103L346 121L322 134"/>
+</g>
+<g fill="#101314"><circle cx="194" cy="87" r="17"/><circle cx="311" cy="78" r="17"/></g>
+<path fill="#7de0c4" d="M128 155L173 103L196 111L166 158L145 145L59 164L105 147ZM191 79L173 90L121 70L163 75Z"/>
+<path fill="#ff947c" d="M300 97L320 110L354 160L311 152ZM306 67L327 73L379 55L337 79Z"/>
+<path fill="#f3d16c" d="M262 73L267 104L289 88L273 112L292 125L270 120L258 151L258 123L232 132L251 115L236 94L257 106Z"/>
+<g fill="none" stroke="#d5d6cb" stroke-width="2"><path d="M13 38V13H38M462 13H487V38M13 232V257H38M462 257H487V232"/></g>
+<g font-family="monospace" font-size="13"><text x="27" y="35" fill="#7de0c4">A / 01</text><text x="426" y="35" fill="#ff947c">B / 02</text><text x="27" y="248" fill="#ebe5ce">C03　•　F 024</text></g></svg>
+</section>
+<section class="panel">
+<div class="row"><b>20컷 타임라인</b><small>컷을 선택해 동작과 통과 조건을 확인하세요.</small><div id="legend" class="row push"></div></div>
+<div id="strip" role="group" aria-label="20개 컷"></div>
+<div class="ruler"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span><span>00:40</span><span>00:50</span><span>01:00</span></div>
+<div id="inspector" class="grid two">
+<div><div class="row"><button id="back" aria-label="이전 컷">←</button><button id="forward" aria-label="다음 컷">→</button><code id="tc"></code></div>
+<h2 id="shot"></h2><p id="action"></p><span class="mono" id="camera"></span></div>
+<div><div class="kicker">검토 기준</div><p id="check"></p>
+<label>최종 처리 위치 · 변경하면 GPU 예산에 반영됩니다<select id="route"><option>로컬 PC</option><option>RTX 5090</option><option>RTX PRO 6000</option></select></label>
+<div class="row spaced"><button id="evidence">관련 소스 보기</button><button data-page="cost">예산 보기 ↗</button></div></div></div>
+</section>
+<details><summary>20컷 전체 순서 보기</summary><div id="list"></div></details>
+<section class="grid spaced">
+<div class="panel"><div class="kicker">01 / 연출</div><h3>로컬에서 전체 재생</h3><p>RTX 4060 Laptop 8GB로 마네킹과 카메라를 움직인다. 모든 장면을 480p급 검토 영상으로 먼저 연결한다. 생성 모델 구동은 필수 조건이 아니다.</p></div>
+<div class="panel"><div class="kicker">02 / 검증</div><h3>어려운 접촉부터 시험</h3><p>컷 03의 손목 접촉을 먼저 시험한다. 연출이 바뀌면 기준 프레임을 다시 정하고 나머지 컷의 원격 생성을 보류한다.</p></div>
+<div class="panel"><div class="kicker">03 / 합성</div><h3>선택한 결과만 교체</h3><p>승인한 테이크를 로컬 타임라인에 넣고 효과와 색을 맞춘다. 장면 전환은 하드 컷으로 시작해 길이를 정확히 유지한다.</p></div>
+</section>
+</div>
+<div id="source" hidden>
+<div class="kicker">02 / SOURCE AUDIT</div><h1>어디까지 만들어져 있나</h1>
+<p>2026년 12월 24일 기준 소스 정적 분석. 카드를 열면 현재 구현과 제안, 관련 코드 9줄을 비교할 수 있습니다. 신규 항목은 가장 가까운 기존 구현을 근거로 표시합니다.</p>
+<p class="notes">분석 범위는 shared, web/src, server의 제작 경로입니다. 신규는 이 경로에서 전용 구현을 확인하지 못한 기능을 뜻합니다. 실행 결과나 외부 플러그인까지 평가한 것은 아닙니다.</p>
+<div class="row spaced" id="filters"><input type="search" aria-label="기능 또는 경로 검색" placeholder="관절, ComfyUI, FFmpeg 검색"></div>
+<small id="found" aria-live="polite"></small><section class="grid" id="matrix"></section>
+</div>
+<div id="scope" hidden>
+<div class="kicker">03 / DEVELOPMENT SCOPE</div><h1>1분 MVP 개발 범위</h1>
+<p>첫 결과물은 오리지널 캐릭터 두 명, 옥상 한 곳, 20컷으로 구성한 무대사 액션 애니메이션이다. 연출의 우선순위는 <a href="https://www.threads.com/@hironoglyph/post/DhQEvWqmEiL/media?hl=ko">참고 영상</a>처럼 준비 동작과 상대의 반응, 충돌의 결과가 분명하게 이어지는 것이다.</p>
+<section class="panel spaced"><h2>첫 10초가 개발 순서를 결정한다</h2>
+<div class="stage"><code>01</code><div><h3>컷과 두 배우를 저장한다</h3><p>기존 대본과 3D 무대를 연결한다. 배우, 소품, 카메라, 동작 키를 컷 단위로 저장한다. 기존 프로젝트는 동작 데이터 없이도 열린다.</p><b>통과 조건</b>　첫 네 컷을 저장한 뒤 다시 열어도 배우 ID, 카메라와 프레임 번호가 같다. <button data-ref="2">컷 구조</button></div></div>
+<div class="stage"><code>02</code><div><h3>240프레임의 공방을 로컬에서 확인한다</h3><p>한 프레임씩 이동하거나 반복 재생한다. C03은 전체 F120부터 F167까지다. 컷 내부 F24는 전체 F144, 즉 6초 지점이다. 번호는 0부터 센다.</p><b>통과 조건</b>　접촉 때 투영한 두 손목 기준점의 간격은 화면 너비의 2% 이내다. 앞뒤 3프레임에서 손의 관통과 인물 뒤바뀜이 없고 반응은 접촉 뒤 3프레임 안에 시작한다. 효과를 꺼도 순서가 읽힌다. <button data-ref="18">접촉 제어</button></div></div>
+<div class="stage"><code>03</code><div><h3>가장 어려운 컷 하나를 왕복한다</h3><p>C03 원본 이미지, 키 자세, 포즈·깊이 시퀀스와 설정을 묶어 내보낸다. 사용자가 선택한 외부 실행 환경에서 처리하고 결과를 가져온다. 포즈와 깊이는 후보 워크플로의 입력 규격에 맞는 조합으로 시험한다.</p><b>통과 조건</b>　로컬 가이드와 생성본을 겹쳐 접촉 시점 차이 ±2프레임 이내, 인물 구분과 소품 유지 여부를 검토한다. 세 번 연속 실패하면 재생성을 멈추고 구도나 동작부터 수정한다. <button data-ref="21">모델 입력</button></div></div>
+<div class="stage"><code>04</code><div><h3>전체 60초를 연결하고 필요한 컷만 교체한다</h3><p>로컬에서 먼저 854×480 검토본을 만든다. 나머지 16컷을 승인한 뒤 필요한 부분만 원격 처리한다. 빛·잔상·먼지 효과는 미리 합성한 클립으로 가져온다.</p><b>통과 조건</b>　C09만 수정했을 때 나머지 19컷의 테이크가 보존된다. 앞뒤 컷의 연결을 재검토한다. 잘못된 컷 ID, 오래된 입력, 누락된 파일은 자동 채택하지 않는다. <button data-ref="19">테이크 선택</button></div></div>
+<div class="stage"><code>05</code><div><h3>최종본과 재편집 가능한 프로젝트를 남긴다</h3><p>선택한 테이크 20개와 편집 타임라인을 저장한다. 첫 납품 규격은 1280×720 MP4, 24fps, 60초다. 생성 모델의 원본 fps가 다르면 편집 전에 정규화한다.</p><b>통과 조건</b>　디코딩한 영상이 1,440프레임이고 검은 공백이나 임시 마네킹이 없다. 다시 열어 같은 테이크로 재출력할 수 있다. <button data-ref="17">합성 경로</button></div></div>
+</section>
+<h2>데이터는 어디에 두나</h2>
+<p>아래는 신규 설계안이다. 기존 필드에 맞춰 선택형 데이터를 추가하고 프로젝트 안의 자산은 상대 경로로 참조한다.</p>
+<section class="grid">
+<div class="panel"><h3>컷과 무대</h3><p>ScriptShot.id → 연출 데이터 → Stage3DActor.id</p><p>컷마다 fps, 총 프레임, 배우별 키 자세, 접촉 쌍, 카메라 키를 둔다. 위치와 회전은 기존 무대 좌표계를 따른다.</p></div>
+<div class="panel"><h3>원격 작업 묶음</h3><p>컷 ID + 입력 버전 + 실행 ID</p><p>참조 이미지, 제어 프레임, 시드, 모델과 워크플로 버전, 예상 출력 규격을 기록한다. 인증정보·절대 경로와 다른 컷 자산은 제외한다.</p></div>
+<div class="panel"><h3>결과와 승인</h3><p>실행 ID → NodeTake.id → 편집 클립</p><p>도착한 결과는 새 후보로 등록한다. 같은 실행 ID를 다시 가져와도 중복하지 않는다. 결과 선택 전까지 기존 승인본을 유지한다.</p></div>
+</section>
+<details open><summary>상태 전이와 실패 처리</summary>
+<p>초안 → 로컬 검토 → 연출 승인 → 작업 묶음 내보내기 → 결과 검토 → 테이크 확정 → 합성</p>
+<ul><li>입력 변경 시 해당 컷의 승인만 해제한다. 이전 결과는 비교용으로 남긴다.</li>
+<li>미승인 컷은 내보낼 수 없다. 처리 실패·취소 시 로컬 검토본을 유지한다. 재시도 전 이전 결과가 있는지 확인한다.</li>
+<li>모델을 바꿔도 동작이 같을 것이라고 가정하지 않는다. 동일한 카메라와 접촉 프레임을 기준으로 결과를 비교한다.</li>
+<li>대여와 종료는 수동이다. 종료 전에 결과 파일과 실행 기록을 내려받고 대여 서비스에서 종료 여부를 확인한다.</li></ul></details>
+<details><summary>어디부터 구현하고 어떤 시험을 추가하나</summary>
+<ol><li>shared/types.ts와 서버 프로젝트 스키마에 선택형 트랙을 연결한다. 구버전 캔버스 읽기, 저장·복원, 잘못된 프레임과 배우 ID 거부를 시험한다.</li>
+<li>director3d의 기존 마네킹과 뷰포트를 확장한다. 같은 프레임으로 반복 이동했을 때 포즈와 카메라가 재현되는지 확인한다.</li>
+<li>서버에 컷 묶음 내보내기·가져오기를 추가한다. 모의 결과로 중복, 취소, 잘못된 입력 버전, 허용 경로 밖 참조를 시험한다.</li>
+<li>기존 videoeditor와 FFmpeg 경로에 확정한 클립을 전달한다. 20컷 길이 합, 소스 누락, 부분 교체와 최종 MP4 프레임 수를 검사한다.</li></ol></details>
+<h2 class="spaced">첫 버전 이후의 경계</h2>
+<div class="grid">
+<div class="panel"><h3>5분 · 연속성</h3><p>씬별 캔버스, 인물의 의상·부상·소품 상태와 이동 방향을 이어 준다. 검술과 총기 액션의 영화적 표현, 별도 효과음과 대사 편집은 이때 확장한다.</p></div>
+<div class="panel"><h3>15~30분 · 제작 관리</h3><p>씬 단위 검토본, 다인 장면, 실사 스타일 시험, 실행 대기열 복구와 대여 자동화를 검토한다. 완전한 물리 시뮬레이터와 Blender 직접 연동은 초기 필수 기능에서 뺀다.</p></div>
+<div class="panel"><h3>60분 · 장편</h3><p>24fps 기준 86,400프레임이다. 평균 3초라면 약 1,200컷이다. 시퀀스별로 나눠 불러오고 변경한 씬만 다시 합성한다. 장편 전체를 단일 캔버스에 올리지 않는다.</p></div>
+</div></div>
+<div id="cost" hidden>
+<div class="kicker">04 / RENDER BUDGET</div><h1>대여 시간을 어디에 쓸까</h1>
+<p>모든 컷의 초안은 로컬에서 만든다. 아래 분량은 <button data-page="plan">콘티에서 지정한</button> 최종 처리 위치다. 선택한 컷의 길이와 실제 GPU 사용 시간은 다르다.</p>
+<section class="grid spaced" id="loads"></section>
+<section class="grid two" id="inputs"></section>
+<section class="panel"><h2>대여료 합계</h2><output id="total" aria-live="polite"></output>
+<p>장비별 대여 시간 = 초기 준비·대기 분 + 컷 수 × 1회 평균 처리 분 × 평균 시도 횟수. 이 값을 60으로 나누고 시간당 요금을 곱한다. 한 장비에서 순차 실행하며 장비별 준비 시간은 한 번 더한다.</p>
+<p class="notes">요금은 원화 기준이다. 최소 과금 단위, 저장·전송 비용, 세금과 로컬 전력은 제외한다. 대표 컷을 실제 처리한 뒤 평균값을 넣는다. 빈칸은 미측정 상태다.</p>
+<button id="reset">기본 컷 배분으로 복원</button></section>
+<h2>모델 선택 기준</h2>
+<div class="stage"><code>LOCAL</code><div><h3>3D 가편집이 기본 경로</h3><p>8GB에서는 정적 구도, 동작, 접촉 프레임을 먼저 검토한다. 저해상도 생성이 실패해도 전체 콘티를 재생할 수 있어야 한다.</p></div></div>
+<div class="stage"><code>5090</code><div><h3>일반 동작과 단독 인물</h3><p><a href="https://github.com/Wan-Video/Wan2.2">Wan 2.2 TI2V 5B</a>를 첫 후보로 둔다. 첫 이미지와 프롬프트만으로는 두 인물의 접촉을 확정할 수 없어 해당 컷은 별도로 평가한다.</p></div></div>
+<div class="stage"><code>PRO 6000</code><div><h3>접촉과 궤적을 제어할 컷</h3><p><a href="https://huggingface.co/Wan-AI/Wan2.1-VACE-14B-diffusers">Wan VACE 14B</a>의 포즈 또는 깊이 입력을 우선 시험한다. 이미지 중심의 대안은 Wan 2.2 I2V A14B다. 이 문서는 실행 환경, 속도, 화질을 보증하지 않는다.</p></div></div>
+</div>
+</main>
+<footer>OpenTV　/　2026.12.24　·　소스 분석과 개발 제안서입니다. 선택값은 현재 페이지에서만 유지됩니다. 모델 실행, 파일 전송 및 결제 기능은 없습니다.</footer>
+<dialog aria-labelledby="title"><div class="row"><span id="classify" class="tag"></span><button class="push" id="close">닫기 ×</button></div>
+<h2 id="title"></h2><b>확인한 내용</b><p id="current"></p><b>개발 판단</b><p id="decision"></p>
+<a target="_blank" rel="noopener" class="mono" id="file"></a><pre></pre><small>원본 발췌 · ad532a1e 기준. 파일 링크는 저장소에서 열립니다.</small></dialog>
+<script>
+const cuts=[
+["3","대치","A가 옥상 왼쪽, B가 오른쪽에 선다. 두 사람 사이 바닥의 흰 선을 화면 축으로 정한다.","전신 고정","0","4","발 위치와 의상 색을 기준 이미지에 맞춘다."],
+["2","돌진","A가 흰 선까지 거리를 좁힌다. B는 자리를 유지한다.","측면 추적","1","7","발이 지면에서 미끄러지지 않고 왼쪽에서 오른쪽으로 이동한다."],
+["2","가로막기","A의 손과 B의 방어 손목이 한 지점에서 멈춘다.","손 클로즈업","2","18","컷 안 24번 프레임에서 두 기준점이 일치한다. 손이 통과하지 않는다."],
+["3","반격과 회피","B가 앞으로 나오고 A가 물러나 균형을 되찾는다.","측면 전신","2","5","접촉 뒤 반응이 시작되고 두 배우의 좌우 위치가 유지된다."],
+["3","호흡","둘이 거리를 두고 각자의 다음 동작을 준비한다.","교차 시선","0","9","시선이 상대를 향한다."],
+["4","연속 공방","A와 B의 주도권이 두 번 바뀐다. 접촉마다 별도의 기준점을 둔다.","중거리 고정","2","18","각 동작의 원인과 반응을 정지 화면으로 식별할 수 있다."],
+["3","거리 벌리기","B가 뒤로 이동하고 A가 화면 중앙에서 멈춘다.","완만한 후진","1","6","이전 컷 마지막 자세와 첫 자세가 이어진다."],
+["3","무기 등장","B가 빛나는 짧은 막대를 펼친다. A는 화면 밖에서 반응한다.","소품 확대","0","1","손이 바뀌거나 소품이 복제되지 않는다."],
+["3","궤적","B의 막대가 원호를 그린다. A가 몸을 낮춘다.","낮은 측면","2","21","막대 끝과 잔상이 같은 궤적을 그린다."],
+["4","공중 회피","A가 낮은 구조물을 넘어 착지한다. B가 시선으로 따라간다.","넓은 구도","1","7","도약·정점·착지의 실루엣이 분리된다."],
+["3","각성","A의 손에 파란 빛이 모인다.","손 확대","0","9","발광 전후 손 윤곽과 배경의 위치가 유지된다."],
+["3","방어막","B가 막대를 세우자 황색 방어막이 펼쳐진다.","정면 반신","1","11","방어막 중심이 소품 끝을 따라간다."],
+["4","첫 파동","두 에너지의 경계가 옥상 중앙에 생긴다.","전신 원경","2","21","두 효과의 진행 방향과 접점이 일치한다."],
+["3","정적","먼지가 멈추고 인물 주위로 카메라가 이동한다.","짧은 회전","0","7","카메라만 움직인다. 시선 축을 넘지 않는다."],
+["3","재돌진","둘이 다시 중앙으로 달려온다.","정면 교차","1","6","이전 컷의 의상·소품·이동 방향을 유지한다."],
+["4","최종 충돌","두 실루엣이 만나며 빛이 화면을 채운다.","측면에서 확대","2","18","효과를 끄고도 접촉 순간을 읽을 수 있다."],
+["2","충격의 여파","흰 선을 따라 먼지가 퍼진다.","바닥 고정","0","10","비어 있는 프레임 없이 충돌에서 전환한다."],
+["3","착지","두 사람이 서로 반대편에 착지한다.","전신 고정","1","8","공중 이동 전후 인물의 위치 변화가 설명된다."],
+["2","결과","B의 막대에서 빛이 사라진다.","소품 확대","0","14","손과 소품이 직전 컷과 일치한다."],
+["3","마무리","두 인물이 움직임을 멈추고 옥상이 다시 드러난다.","첫 컷의 구도","0","17","마지막 프레임까지 인물이 유지되고 검은 여백이 없다."]
+];
+const rows=[
+["유지","프로젝트와 캔버스","shared/types.ts","92","한 프로젝트가 여러 캔버스와 작품 공통 자산을 가리킨다.","파일럿은 한 프로젝트와 한 캔버스로 시작한다. 장편에서는 장면마다 별도 캔버스를 두고 컷 ID를 유지한다.","export interface ProjectMetadata {\n  videoOrders?: VideoOrder[];\n  schemaVersion?: number;\n  id: string;\n  name: string;\n  description?: string;\n  kind: 'short-drama' | 'comic-drama' | 'video' | 'custom';\n  rootDir: string;\n  linkedExternal?: boolean;"],
+["유지","배우·배경·소품","shared/types.ts","115","StoryEntity에 인물·장소·소품의 설명과 참조 자산을 보관한다.","배우 A와 B에 각각 정면·측면을 한 장에 정리한 기준 이미지를 연결한다. 결과의 외형 일치는 사람이 확인한다.","export interface StoryEntity {\n  id: string;\n  name: string;\n  kind: 'character' | 'scene' | 'prop';\n  description: string;\n  visualPrompt: string;\n  voiceId?: string;\n  refAssetPath?: string;\n  refNodeId?: string;"],
+["확장","대본과 컷 연결","shared/types.ts","160","ScriptShot에 장면, 카메라, 움직임 설명, 길이와 미디어 노드 ID가 있다.","컷 ID를 기준으로 연기 지시와 승인한 테이크를 연결한다. 컷 순서가 바뀌어도 연결을 유지한다.","export interface ScriptShot {\n  handoff?: 'continue' | 'reverse' | 'reset';\n  sceneId?: string;\n  lines?: import('./scene-dialogue.ts').SceneLine[];\n  id: string;\n  index: number;\n  title: string;\n  scene: string;\n  camera?: string;"],
+["유지","수동 컷 길이","web/src/components/canvas/nodes/scriptShotEdit.ts","14","새 수동 컷의 길이 범위는 2~12초다. 각색한 원본 길이는 예외가 있다.","이번 콘티는 2~4초 단위로 설계한다. 짧은 섬광은 별도 대본 컷을 늘리지 않고 해당 컷 안에 넣는다.","const manualDuration = { min: 2, max: 12 };\n\nexport function shotDurationBounds(durationSec: number, originalSec?: number) {\n  // Adapted shots may keep their duration, but new durations use the manual range.\n  if (durationSec === originalSec && durationSec >= 1 && durationSec \u003c= MAX_ADAPTED_SHOT_SEC) {\n    return { min: Math.min(manualDuration.min, durationSec), max: Math.max(manualDuration.max, durationSec) };\n  }\n  return manualDuration;\n}"],
+["유지","2인 무대 배치","web/src/utils/stage3dActors.ts","22","저장한 배우가 없으면 기본 배우 A와 B를 만든다.","기존 무대에서 시작 위치와 시선 방향을 잡는다. 별도 3D 편집기 도입은 보류한다.","export function resolveStageActors(actors: Stage3DActor[] | undefined, actorLabel: string): Stage3DActor[] {\n  if (Array.isArray(actors) && actors.length) return actors;\n  return [\n    {\n      id: 'actor-a',\n      label: `${actorLabel} A`,\n      color: ACTOR_SWATCH_COLORS[0],\n      position: [-0.8, 0, 0.3],\n      rotationY: 0.4,"],
+["확장","관절 자세","shared/types.ts","214","몸통·팔·팔꿈치·다리 등 제한된 관절의 한 시점 값을 표현한다.","같은 배우의 프레임별 위치·회전·관절 값을 저장한다. 첫 버전은 손가락 대신 손목 기준점을 사용한다.","export interface Stage3DPoseJoints {\n  headYaw?: number;\n  headPitch?: number;\n  torsoLean?: number;\n  leftArmRaise?: number;\n  rightArmRaise?: number;\n  leftElbow?: number;\n  rightElbow?: number;\n  leftLegSwing?: number;"],
+["확장","마네킹 자세 계산","web/src/components/workbenches/director3d/mannequin.ts","270","프리셋 자세에 개별 관절 수치를 덮어쓴다.","키 시점의 자세를 계산한 뒤 프레임 사이를 보간한다. 충돌 직전과 직후는 명시적인 키로 고정한다.","export function resolveActorJoints(\n  posePreset?: Stage3DPosePreset,\n  poseJoints?: Stage3DPoseJoints,\n): { pelvisYOffset: number; joints: Required\u003cStage3DPoseJoints> } {\n  const spec = POSE_PRESETS[posePreset ?? 'idle'] ?? POSE_PRESETS.idle;\n  return {\n    pelvisYOffset: spec.pelvisYOffset,\n    joints: {\n      headYaw: poseJoints?.headYaw ?? spec.joints.headYaw,"],
+["확장","카메라 이동과 녹화","web/src/components/workbenches/director3d/Director3DWorkbench.tsx","1079","두 카메라 사이의 이동을 2.8초로 녹화하는 경로가 있다.","컷 길이와 같은 재생 시간을 사용한다. 카메라와 두 배우가 하나의 프레임 번호를 읽도록 바꾼다.","\n      // A and B define the motion. Keep the active viewfinder's framing for the whole clip.\n      const aspectRatio = activeCamera?.aspectRatio ?? '16:9';\n      const recorded = await viewportRef.current.recordCameraMove(\n        { position: startCamera.position, target: startCamera.target, fov: startFov },\n        { position: endCamera.position, target: endCamera.target, fov: endFov },\n        aspectRatio,\n        2800,\n      );"],
+["확장","3D 미리보기 출력","web/src/components/workbenches/director3d/Director3DViewport.tsx","1316","브라우저의 캔버스 스트림은 30fps로 캡처한다.","확정본의 24fps 기준과 구분한다. 재생 지연이 컷 길이를 바꾸지 않도록 오프라인 출력은 프레임 번호로 샘플링한다.","          const stream = output.captureStream(30);\n          const prevPose = engine.getPose();\n          const prevCamGroupVisible = engine.camerasGroup.visible;\n          const prevTcVisible = engine.transform.getHelper().visible;\n          try {\n            const chunks: BlobPart[] = [];\n            const recorder = chosenMime\n              ? new MediaRecorder(stream, { mimeType: chosenMime, videoBitsPerSecond: 4_000_000 })\n              : new MediaRecorder(stream, { videoBitsPerSecond: 4_000_000 });"],
+["유지","구도 이미지 추출","web/src/components/workbenches/director3d/Director3DWorkbench.tsx","828","현재 뷰를 이미지로 캡처해 캔버스에서 활용한다.","콘티의 시작·충돌·종료 구도를 검토한다. 스냅샷은 연속 모션 데이터와 구분한다.","      const blob = await viewportRef.current.captureView({\n        aspectRatio: targetAspect,\n        hideHelpers: true,\n      });\n      if (!blob) throw new Error(isZh ? '无法截取 3D 画面' : 'Failed to capture 3D view');\n\n      const camLabel = viewMode === 'camera' ? (activeCamera?.label ?? 'Cam') : (isZh ? '导演视角' : 'Director');\n      const file = new File([blob], `stage3d-snap-${Date.now()}.png`, { type: 'image/png' });\n      const uploaded = await api.uploadAsset(project.id, file, {"],
+["유지","배경과 소품 렌더링","server/media/sculta.ts","668","Sculta에서 GLB 뷰 렌더링을 처리한다.","필요한 배경과 소품에만 사용한다. 첫 작품은 단일 옥상 세트로 제한한다.","export async function renderScultaGlbView(\n  store: ProjectStore,\n  projectId: string,\n  opts: RenderScultaViewOptions,\n  env?: NodeJS.ProcessEnv,\n): Promise\u003c{ previewAsset: AssetItem; durationMs: number }> {\n  const project = await store.getProject(projectId);\n  const absGlbPath = await store.resolveAssetAbsolutePath(\n    project.id,"],
+["확장","ComfyUI 입력","server/providers/local-video.ts","397","H3용 경로에 사용자 템플릿과 프롬프트·크기·프레임·시드·첫 이미지 등의 치환 지점이 있다.","별도 모델 ID와 검증한 워크플로 버전을 등록한다. 포즈·깊이 시퀀스 전달은 새 입력 계약이 필요하다.","  const custom = await loadCustomWorkflowTemplate({\n    PROMPT: opts.prompt,\n    MODEL: opts.model,\n    WIDTH: opts.width,\n    HEIGHT: opts.height,\n    FRAMES: opts.frames,\n    FPS: opts.fps,\n    SEED: opts.seed,\n    FIRST_FRAME: opts.firstFrameName || '',"],
+["유지","ComfyUI 작업 수신","server/providers/local-video.ts","535","프롬프트 제출, 이력 조회, 취소 연계와 결과 다운로드 경로가 있다.","현재 구현을 참고해 중복 코드를 줄인다. 다른 모델의 결과 형식과 취소 범위는 별도 시험한다.","async function runComfyPromptAndDownload(opts: {\n  baseUrl: string;\n  apiKey?: string;\n  workflow: Record\u003cstring, unknown>;\n  preferImages?: boolean;\n  signal?: AbortSignal;\n  onProgress?: (status: string) => void | Promise\u003cvoid>;\n}): Promise\u003cLocalGenerationResult> {\n  const clientId = `opentv-${randomUUID()}`;"],
+["유지","실행 전 입력 검토","server/workflows/run-review.ts","143","실행 직전 입력과 실행 범위를 검토한다.","기존 검토를 유지한다. 장면 연출 승인과 유료 연산 승인은 서로 다른 결정으로 기록한다.","export async function reviewRun(store: ProjectStore, projectId: string, canvasId: string, scope: WorkflowScope,\n  revision: string, models: readonly ModelDescriptor[], canAccessProject: ProjectAccess, providers: ProviderService): Promise\u003cRunReview> {\n  const project = await store.getProject(projectId);\n  const canvas = await store.getCanvas(projectId, canvasId);\n  if (!revision || revision !== canvas.revision) throw new CanvasRevisionConflictError(revision, canvas.revision ?? '');\n  const targets = new Set('nodeIds' in scope ? scope.nodeIds : canvas.nodes.map(n => n.id));\n  const selected = canvas.nodes.filter(n => targets.has(n.id));\n  if (!selected.length || targets.size !== selected.length) throw new NodeValidationError('Check the selected nodes again.');\n  const nodes = selected.filter(n => !isWorkflowSource(canvas, n));"],
+["유지","테이크 이력","shared/types.ts","134","NodeTake는 모델·공급자·입력 식별값·비용·출력 자산을 보관한다.","생성할 때마다 새 테이크를 추가한다. 승인 기준은 바뀔 수 있는 배열 순번 대신 테이크 ID로 둔다.","export interface NodeTake {\n  id: string;\n  createdAt: string;\n  modelId?: string;\n  providerId?: string;\n  voiceId?: string;\n  inputFingerprint?: string;\n  /** Ordered media content hashes, independent of generated file names and take IDs. */\n  outputDigest?: string;"],
+["확장","선택 실행과 취소","server/index.ts","1671","워크플로 요청에 노드 범위, 예상 버전, 중복 방지 키와 동시 실행 옵션이 있다.","한 번에 한 컷만 제출한다. 배치 재시도 시 이미 수락된 작업은 조회부터 한다.","  api.post('/projects/:id/canvases/:cid/run', async (c) => {\n    const projectId = c.req.param('id');\n    const canvasId = c.req.param('cid');\n    const body = (await c.req.json().catch(() => ({}))) as {\n      idempotencyKey?: string; locale?: string;\n      confirmation?: RunConfirmation;\n      nodeIds?: string[];\n      all?: boolean;\n      expectedRevision?: string;"],
+["확장","편집 타임라인","shared/types.ts","335","편집 상태는 720p·1080p와 fps, 클립, 자막을 보관한다.","480p는 별도 검토용 영상으로 만든다. 기존 편집 프로젝트의 해상도 열거형을 무리하게 변경하지 않는다.","export interface EditorTimelineState {\n  aspectRatio: '16:9' | '9:16' | '1:1' | '4:3';\n  fps: number;\n  resolution: '720p' | '1080p';\n  clips: EditorTimelineClip[];\n  subtitles: EditorSubtitleItem[];\n  defaultSubtitleStyle?: SubtitleStyleKind;\n  burnSubtitles?: boolean;\n  keepClipAudio?: boolean;"],
+["유지","최종 합성","server/media/ffmpeg.ts","542","stitchClips에서 클립 합성을 수행한다.","선택한 테이크를 컷 길이에 맞춰 합성하고 프레임 수와 검은 구간을 검사한다.","export async function stitchClips(options: StitchOptions): Promise\u003cStitchResult> {\n  options.signal?.throwIfAborted();\n  if (!options.clips || options.clips.length === 0) {\n    throw new Error('stitchClips requires at least one input clip');\n  }\n\n  const { ffmpeg } = await resolveMediaBinaries();\n  if (!ffmpeg) {\n    throw new Error('ffmpeg binary not found; set FFMPEG_PATH or install ffmpeg');"],
+["신규","두 배우의 접촉 시점","shared/types.ts","274","Stage3DState에는 배우와 카메라가 있지만 시간에 따른 두 관절의 접촉 계약은 보이지 않는다.","공격자·반응자·기준점·프레임을 한 쌍으로 기록한다. 접촉 지점 오차와 반응 시작 시점을 확인한다.","export interface Stage3DState {\n  glbRelativePath?: string;\n  presetId?: string;\n  lightingPreset?: 'studio' | 'cyber' | 'golden';\n  showGrid?: boolean;\n  activeCameraId?: string;\n  startCameraId?: string;\n  endCameraId?: string;\n  cameras: Stage3DCameraPin[];"],
+["신규","장면 승인과 변경 추적","shared/types.ts","415","선택한 테이크와 오래된 결과 표시는 있다. 선택만으로 연출 승인 여부를 판단할 수 없다.","컷 입력 버전과 승인한 테이크 ID를 짝지어 저장한다. 변경된 컷만 재승인하고 인접 컷은 연결 검토 대상으로 표시한다.","  takeHistory?: NodeTake[];\n  activeTakeIndex?: number;\n  stale?: boolean;\n  staleReason?: string;\n  staleSince?: string;\n  speakerVoice?: string;\n  voiceSource?: 'selected' | 'default' | 'unconfirmed' | 'built-in';\n  previousVoice?: {\n    model: string;"],
+["신규","대여 GPU 작업 관리","server/workflows/http-jobs.ts","189","서버 작업을 관리하는 HttpJobs가 있다. 대여 인스턴스의 과금 시작·종료를 관리하는 기능은 확인되지 않았다.","첫 버전은 수동 임대와 승인 묶음 전달로 한정한다. 자동 대여·종료와 공급자별 비용 동기화는 후속 범위다.","export class HttpJobs {\n  private executor: WorkflowExecutor;\n  private limits: JobLimits;\n  private results = new Map\u003cstring, { result: unknown; size: number }>();\n  private archives = new Map\u003cstring, Archive>();\n  private active = new Set\u003cAbortController>();\n  private activeNodes = new Set\u003cAbortController>();\n  private archiveBytes = 0;\n  private downloads = new Set\u003cReadStream>();"],
+["신규","포즈·깊이 제어 묶음","server/providers/local-video.ts","382","현재 영상 템플릿 입력에는 첫 프레임과 마지막 프레임 등이 있지만 시간축이 있는 두 배우의 제어 트랙은 없다.","3D 무대에서 포즈·깊이 프레임과 카메라 설정을 같은 길이로 추출한다. 제어 모델에 맞춘 변환과 검증이 필요하다.","async function buildComfyVideoWorkflow(opts: {\n  baseUrl: string;\n  apiKey?: string;\n  model: string;\n  prompt: string;\n  width: number;\n  height: number;\n  frames: number;\n  fps: number;"]
+];
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const fmt=n=>String(n).padStart(2,'0'),time=n=>fmt(Math.floor(n/60))+':'+fmt(n%60);
+const labels=['로컬 PC','RTX 5090','RTX PRO 6000'],kinds=['유지','확장','신규'];
+const routes=cuts.map(c=>+c[4]);
+function element(tag,parent,value,cls){
+ const el=document.createElement(tag);
+ el.textContent=value;
+ if(cls)el.className=cls;
+ parent.append(el);
+ return el;
+}
+function showPage(page){
+ if(!['plan','source','scope','cost'].includes(page))page='plan';
+ all('main>div').forEach(p=>p.hidden=p.id!==page);
+ all('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.page===page));
+ window.scrollTo(0,0);
+}
+all('[data-page]').forEach(b=>b.onclick=()=>{
+ const hash='#'+b.dataset.page;
+ if(location.hash===hash)showPage(b.dataset.page);else location.hash=hash;
+});
+window.onhashchange=()=>showPage(location.hash.slice(1));
+function evidence(i){
+ const [kind,title,path,line,current,decision,source]=rows[i];
+ $('#classify').className='tag c'+kinds.indexOf(kind);
+ $('#classify').textContent=kind;
+ $('#title').textContent=title;
+ $('#current').textContent=current;
+ $('#decision').textContent=decision;
+ $('#file').href='../../'+path;
+ $('#file').textContent=path+' · L'+line+' ↗';
+ $('pre').textContent=source.split('\n').map((s,j)=>String(+line+j).padStart(4)+'  '+s).join('\n');
+ $('dialog').showModal();
+}
+$('#close').onclick=()=>$('dialog').close();
+all('[data-ref]').forEach(b=>b.onclick=()=>evidence(+b.dataset.ref));
+let filter='전체';
+const search=$('#filters input');
+['전체',...kinds].forEach(k=>{
+ const b=document.createElement('button');
+ b.textContent=k+' '+rows.filter(r=>k==='전체'||r[0]===k).length;
+ b.dataset.kind=k;
+ b.onclick=()=>{filter=k;matrix()};
+ search.before(b);
+});
+function matrix(){
+ $('#matrix').replaceChildren();
+ all('#filters button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===filter));
+ rows.forEach(([kind,title,path,line,current,decision],i)=>{
+  if(filter!=='전체'&&kind!==filter)return;
+  if(![title,path,current,decision].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))return;
+  const b=element('button',$('#matrix'),'','panel c'+kinds.indexOf(kind));
+  element('span',b,kind+'   /   '+fmt(i+1),'tag');
+  element('strong',b,title);
+  element('span',b,current);
+  element('small',b,path+' · '+line+' ↗');
+  b.onclick=()=>evidence(i);
+ });
+ const n=$('#matrix').childElementCount;
+ $('#found').textContent=n?n+'개 항목 · 카드를 열어 코드와 개발 판단 확인':'일치하는 항목이 없습니다. 필터와 검색어를 확인하세요.';
+}
+search.oninput=matrix;
+let active=2;
+function select(i){
+ if(!cuts[i])return;
+ active=i;
+ const [dur,title,action,cam,,check]=cuts[i];
+ const start=cuts.slice(0,i).reduce((sum,c)=>sum+Number(c[0]),0);
+ $('#tc').textContent=time(start)+' – '+time(start+Number(dur))+'　·　'+dur*24+' f';
+ $('#shot').textContent='C'+fmt(i+1)+'　'+title;
+ $('#action').textContent=action;
+ $('#camera').textContent='카메라　/　'+cam;
+ $('#check').textContent=check;
+ $('#route').selectedIndex=routes[i];
+ $('#back').disabled=i===0;$('#forward').disabled=i===cuts.length-1;
+ all('#strip button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+}
+let start=0;
+cuts.forEach(([dur,title],i)=>{
+ const b=element('button',$('#strip'),fmt(i+1));
+ b.style.setProperty('--len',dur);
+ b.title=time(start)+' '+title;
+ b.setAttribute('aria-label',b.title);
+ b.onclick=()=>select(i);
+ const item=element('button',$('#list'),'');
+ element('span',item,time(start));element('b',item,title);element('span',item,dur+'초');
+ item.onclick=()=>{select(i);$('#strip').scrollIntoView({block:'center'});b.focus({preventScroll:true})};
+ start+=+dur;
+});
+$('#strip').onkeydown=e=>{
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();select(active+(e.key==='ArrowLeft'?-1:1));$('#strip').children[active].focus();
+ }
+};
+$('#back').onclick=()=>select(active-1);
+$('#forward').onclick=()=>select(active+1);
+$('#evidence').onclick=()=>evidence(+cuts[active][5]);
+$('#route').onchange=e=>{routes[active]=e.target.selectedIndex;budget()};
+$('#reset').onclick=()=>{cuts.forEach((c,i)=>routes[i]=+c[4]);select(active);budget()};
+labels.slice(1).forEach((label,i)=>{
+ const box=element('div',$('#inputs'),'','panel c'+(i+1));
+ element('h3',box,label);
+ ['시간당 대여료 (원)','컷 1회 평균 처리 시간 (분)','컷당 평균 시도 횟수','준비·대기 시간 (분)'].forEach((t,j)=>{
+  const input=element('input',element('label',box,t),'');
+  input.type='number';input.step='any';input.min=j===2?'1':j===1?'0.001':'0';
+  input.required=true;
+  if(j>1)input.value=j===2?'1':'0';
+  input.oninput=budget;
+ });
+ element('output',box,'');
+});
+function budget(){
+ $('#legend').replaceChildren();$('#loads').replaceChildren();
+ let total=0,ready=true;
+ const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+ labels.forEach((label,i)=>{
+  const group=cuts.filter((c,j)=>routes[j]===i);
+  const seconds=group.reduce((sum,c)=>sum+Number(c[0]),0);
+  element('span',$('#legend'),'■ '+label+' '+seconds+'초','tag c'+i);
+  const box=element('div',$('#loads'),'','panel c'+i);
+  element('b',box,label,'tag');
+  element('h2',box,group.length+'컷　/　'+seconds+'초');
+  if(!i)return;
+  const parent=$('#inputs').children[i-1],inputs=[...parent.querySelectorAll('input')];
+  const out=parent.querySelector('output');
+  if(!group.length){out.textContent='배정 없음 · 0원';return}
+  if(!inputs.every(el=>el.validity.valid)){
+   out.textContent='단가와 측정값을 입력하세요';ready=false;return;
+  }
+  const [rate,minutes,times,setup]=inputs.map(el=>el.valueAsNumber);
+  const duration=minutes*times*group.length+setup,fee=rate*duration/60;
+  if(!Number.isFinite(fee)){out.textContent='입력값을 확인하세요';ready=false;return}
+  total+=fee;out.textContent=duration.toFixed(1)+'분 · '+won(fee);
+ });
+ $('#total').textContent=ready?won(total):'배정된 장비의 입력값이 필요합니다';
+ all('#strip button').forEach((b,i)=>b.className='c'+routes[i]);
+}
+matrix();select(active);budget();showPage(location.hash.slice(1));
+</script>
+</html>

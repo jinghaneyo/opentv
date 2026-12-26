@@ -263,31 +263,8 @@ export interface Stage3DProp {
   visible?: boolean;
 }
 
-export interface Stage3DSnapshot {
-  id: string;
-  cameraId: string;
-  label: string;
-  assetPath: string;
-  createdAt: string;
-}
-
-export interface Stage3DState {
-  glbRelativePath?: string;
-  presetId?: string;
-  lightingPreset?: 'studio' | 'cyber' | 'golden';
-  showGrid?: boolean;
-  activeCameraId?: string;
-  startCameraId?: string;
-  endCameraId?: string;
-  cameras: Stage3DCameraPin[];
-  actors: Stage3DActor[];
-  props?: Stage3DProp[];
-  backdropImagePath?: string;
-  scenePrompt?: string;
-  keyLightAngle?: number;
-  ambientIntensity?: number;
-  snapshots?: Stage3DSnapshot[];
-}
+import type { Stage3DState } from './stage3d.ts';
+export type { Stage3DState, Stage3DSnapshot, StageActionKey, StageActionSequence } from './stage3d.ts';
 
 export type EditorTransitionType =
   | 'none'
@@ -428,6 +405,8 @@ export interface CanvasNodeData extends Record<string, unknown> {
   speakerName?: string;
   audioTrackKind?: 'voiceover' | 'bgm' | 'sfx';
   stage3d?: Stage3DState;
+  actionProduction?: import('./action-production.ts').ActionProductionSettings;
+  actionTakes?: import('./action-takes.ts').ActionTake[];
   editorTimeline?: EditorTimelineState;
 }
 

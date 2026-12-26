@@ -1,0 +1,30 @@
+.otv-production {
+  width: min(92vw, 540px);
+  max-height: 88vh;
+  padding: var(--od-space-20);
+  color: var(--otv-text-1);
+  background: var(--otv-surface-1);
+  border: 1px solid var(--od-border);
+  border-radius: var(--od-radius-lg);
+}
+.otv-production::backdrop { background: var(--od-overlay); }
+.otv-production fieldset, .otv-production label {
+  display: grid;
+  gap: var(--od-space-8);
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin-block: var(--od-space-8);
+  font-size: var(--od-text-sm);
+}
+.otv-production :is(select, input, textarea) {
+  max-width: 100%;
+  background: var(--otv-bg);
+  color: inherit;
+  border: 1px solid var(--od-border);
+  border-radius: var(--od-radius-md);
+  padding: var(--od-space-8);
+  font: inherit;
+}
+.otv-production :is(video, img, audio) { max-width: 100%; max-height: 30vh; }
+.otv-production a { color: inherit; }

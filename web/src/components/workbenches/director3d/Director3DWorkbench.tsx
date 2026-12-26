@@ -70,8 +70,11 @@ import {
   type DirectorViewMode,
 } from './Director3DViewport';
 import { useI18n } from '@/store/useI18n';
-import { ACTOR_SWATCH_COLORS, createStageActor, resolveStageActors, STAGE_ACTOR_LIMIT } from '@/utils/stage3dActors';
+import { ACTOR_SWATCH_COLORS, createStageActor, STAGE_ACTOR_LIMIT } from '@/utils/stage3dActors';
 import { POSE_ORDER, POSE_PRESETS } from './mannequin';
+import { ActionEditor, ActionEntry } from './ActionEditor';
+import { resolveStageState } from './stageState';
+import { isActionSequence } from '@shared/stage-action';
 import {
   ASPECT_RATIO_OPTIONS,
   PROP_CATALOG,
@@ -200,42 +203,6 @@ function makeDefaultCameras(isZh: boolean): Stage3DCameraPin[] {
   ];
 }
 
-function resolveStageState(raw: Stage3DState | undefined, isZh: boolean, actorLabel: string): Stage3DState {
-  const cameras =
-    raw?.cameras && raw.cameras.length > 0 ? raw.cameras : makeDefaultCameras(isZh);
-  const actors = resolveStageActors(raw?.actors, actorLabel);
-  const activeCameraId =
-    raw?.activeCameraId && cameras.some((c) => c.id === raw.activeCameraId)
-      ? raw.activeCameraId
-      : cameras[0]?.id;
-  const startCameraId =
-    raw?.startCameraId && cameras.some((c) => c.id === raw.startCameraId)
-      ? raw.startCameraId
-      : cameras[0]?.id;
-  const endCameraId =
-    raw?.endCameraId && cameras.some((c) => c.id === raw.endCameraId)
-      ? raw.endCameraId
-      : (cameras[1]?.id ?? cameras[0]?.id);
-
-  return {
-    glbRelativePath: raw?.glbRelativePath,
-    presetId: raw?.presetId ?? 'interior-stage-room',
-    lightingPreset: raw?.lightingPreset ?? 'studio',
-    showGrid: raw?.showGrid ?? true,
-    activeCameraId,
-    startCameraId,
-    endCameraId,
-    cameras,
-    actors,
-    props: raw?.props ?? [],
-    backdropImagePath: raw?.backdropImagePath,
-    scenePrompt: raw?.scenePrompt ?? '',
-    keyLightAngle: raw?.keyLightAngle ?? 42,
-    ambientIntensity: raw?.ambientIntensity ?? 1,
-    snapshots: raw?.snapshots ?? [],
-  };
-}
-
 function nextAnimationFrame(): Promise<void> {
   return new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
@@ -277,12 +244,13 @@ export const Director3DWorkbench: React.FC<Director3DWorkbenchProps> = ({ nodeId
 
   const effectiveNodeId = stageNode?.id ?? nodeId;
   const stage = useMemo(
-    () => resolveStageState(stageNode?.data.stage3d, isZh, copy.actor),
+    () => resolveStageState(stageNode?.data.stage3d, () => makeDefaultCameras(isZh), copy.actor),
     [stageNode?.data.stage3d, isZh, copy.actor],
   );
 
   // Local UI state
   const [leftOpen, setLeftOpen] = useState(true);
+  const [actionOpen, setActionOpen] = useState(false);
   const [leftTab, setLeftTab] = useState<LeftRailTab>('scene');
   const [viewMode, setViewMode] = useState<DirectorViewMode>('director');
   const [transformMode, setTransformMode] = useState<DirectorTransformMode>('translate');
@@ -387,6 +355,10 @@ export const Director3DWorkbench: React.FC<Director3DWorkbenchProps> = ({ nodeId
           target.isContentEditable);
 
       if (e.key === 'Escape') {
+        if (actionOpen) {
+          setActionOpen(false);
+          return;
+        }
         closeModal();
         return;
       }
@@ -405,7 +377,7 @@ export const Director3DWorkbench: React.FC<Director3DWorkbenchProps> = ({ nodeId
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [closeModal, handleUndo, handleRedo]);
+  }, [actionOpen, closeModal, handleUndo, handleRedo]);
 
   const resolveAssetUrl = useCallback(
     (relativePath: string): string | null => {
@@ -1217,6 +1189,21 @@ export const Director3DWorkbench: React.FC<Director3DWorkbenchProps> = ({ nodeId
   ];
 
   const busyAny = capturing || syncingAll || recordingMove;
+  if (actionOpen && isActionSequence(stage.actionSequence)) {
+    return (
+      <div className="otv-d3d-shell" data-testid="director-3d-workbench">
+        <LazyStyle id="director3d" css={director3dCss} />
+        <ActionEditor
+          key={effectiveNodeId}
+          nodeId={effectiveNodeId}
+          sequence={stage.actionSequence}
+          joints={JOINT_CONTROLS}
+          onCommit={(actionSequence) => patchStage({ actionSequence })}
+          onClose={() => setActionOpen(false)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="otv-d3d-shell" data-testid="director-3d-workbench">
@@ -2188,6 +2175,12 @@ export const Director3DWorkbench: React.FC<Director3DWorkbenchProps> = ({ nodeId
 
         {/* Center 3D Viewport + Floating Controls */}
         <main className="otv-d3d-center">
+          <ActionEntry stage={stage} disabled={!stageNode || busyAny || previewingMove}
+            onError={message => pushToast(message, 'warning')}
+            onOpen={sequence => {
+              if (sequence) patchStage({ actionSequence: sequence });
+              setActionOpen(true);
+            }} />
           <Director3DViewport
             ref={viewportRef}
             scultaUrl={scultaUrl}

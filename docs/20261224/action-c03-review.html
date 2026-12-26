@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C03 · 두 사람의 접촉 | OpenTV</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101215;color:#f5f5f3;font:15px/1.55 system-ui,sans-serif}
+main{margin:auto;max-width:1440px;padding:clamp(16px,4vw,54px)}header,nav,footer,.info{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+header,footer{border-bottom:1px solid #383a40;padding-bottom:16px;color:#b5babf}
+b,a,output{color:#81e6cd}a{text-underline-offset:4px}h1{font-size:clamp(25px,4vw,44px);letter-spacing:-.055em;line-height:1.2;margin:30px 0 10px}p{color:#c0c6cc;margin:0 0 16px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:14px}figure{margin:0;min-width:0;background:#191d22;border:1px solid #30353a;border-radius:12px;overflow:hidden}figcaption{padding:12px 16px}
+video,img{display:block;width:100%;background:#000}video{aspect-ratio:832/480}nav{padding:16px 0;justify-content:flex-start}button,select{font:inherit;color:inherit;border:1px solid #434950;background:#23272e;padding:8px 15px;border-radius:8px;cursor:pointer}button:hover,select:hover{border-color:#86d7c8}
+#play{color:#0b2720;background:#81e6cd;font-weight:700;min-width:96px}output{font:16px ui-monospace,monospace;margin-left:auto}
+input{width:100%;accent-color:#81e6cd;margin:4px 0;cursor:pointer}.info{font-size:13px;color:#a9b1bc}details{margin:22px 0}summary{cursor:pointer}img{margin-top:14px}footer{border-top:1px solid #383a40;border-bottom:none;padding:18px 0}
+@media(max-width:700px){section{grid-template-columns:1fr}nav{gap:6px}button,select{padding:6px 10px}output{margin-left:0}}
+</style>
+<main>
+<header><b>OpenTV　/　ACTION STUDY　03</b><span>Wan 2.1 VACE 1.3B　·　RTX 4060 Laptop 8 GB</span></header>
+<h1>두 사람의 손은 언제 맞닿을까?</h1>
+<p>같은 카메라와 안무에 서로 다른 제어 자료를 적용했습니다. 접촉 전후를 한 프레임씩 넘기며 손의 겹침과 상대의 반응을 비교하세요.</p>
+<section>
+<figure><video src="action-c03-vace.mp4" muted playsinline preload="auto"></video><figcaption class="info"><b>01　깊이 제어</b><a href="action-c03-vace.mp4" download>MP4 저장</a></figcaption></figure>
+<figure><video src="action-c03-pose.mp4" muted playsinline preload="auto"></video><figcaption class="info"><b>02　관절선 제어</b><a href="action-c03-pose.mp4" download>MP4 저장</a></figcaption></figure>
+</section>
+<nav><button id="play">재생</button><button id="prev">−1 프레임</button><button id="next">+1 프레임</button><button id="hit">접촉 목표 · F144</button>
+<select id="rate" aria-label="재생 속도"><option value=".25">0.25배</option><option value=".5" selected>0.5배</option><option value="1">1배</option></select>
+<output id="clock"></output></nav>
+<input id="seek" aria-label="컷 내부 프레임" type="range" min="0" max="47" value="24" step="1">
+<div class="info"><span>F120　시작</span><span>F144　접촉 목표 ±2프레임</span><span>F167　종료</span></div>
+<p id="error" role="alert"></p>
+<details><summary>원본 제어 자료 보기　·　시작 / 접촉 목표 / 종료</summary>
+<img src="action-c03-controls.png" alt="위쪽은 컬러 관절선, 아래는 두 인물의 깊이 영상이다. 가운데가 접촉 목표다."></details>
+<footer><span>832 × 480　·　24 fps　·　48프레임　·　시드 42　·　12단계</span><a href="opentv-action-60s.webm">60초 안무 검토본</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), videos=[...document.querySelectorAll('video')];
+let frame=24,playing=false,animation;
+function show(n){
+ frame=Math.max(0,Math.min(47,n));
+ el('seek').value=frame;
+ el('clock').value='F'+(120+frame)+'　/　'+(frame/24).toFixed(3)+'초';
+ for(const v of videos) if(v.readyState>=1) v.currentTime=(frame+0.25)/24;
+}
+function stop(){cancelAnimationFrame(animation);playing=false;el('play').textContent='재생'}
+function move(n){stop();show(n)}
+for(const v of videos){
+ v.addEventListener('loadedmetadata',()=>show(frame));
+ v.addEventListener('error',()=>{stop();el('error').textContent='두 MP4 파일이 이 문서와 같은 폴더에 있는지 확인하세요.'});
+}
+el('play').onclick=()=>{
+ if(playing){stop();return}
+ playing=true;el('play').textContent='일시 정지';
+ let last=performance.now(),position=frame;
+ function tick(now){
+   position=(position+(now-last)*24*Number(el('rate').value)/1000)%48;last=now;
+   if(Math.floor(position)!==frame)show(Math.floor(position));
+   animation=requestAnimationFrame(tick);
+ }
+ animation=requestAnimationFrame(tick);
+};
+el('seek').oninput=e=>move(Number(e.target.value));
+el('prev').onclick=()=>move(frame-1);el('next').onclick=()=>move(frame+1);el('hit').onclick=()=>move(24);
+show(24);
+</script>
+</html>
