@@ -3,6 +3,7 @@ import { visibleInterval } from '@/utils/visibleInterval';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { actionBlockMessage, generationLabel, mayUseCredits } from '@shared/agent-action';
 import { getTranslations } from '@/i18n';
+import { koText } from '@/i18n/ko-text';
 import { AgentErrorNotice } from './AgentFeedback';
 import { api } from '../../api/client';
 import { trackUiClick } from '@/tracking/tracert';
@@ -1563,13 +1564,12 @@ const TurnFooter = React.memo<{
                 <Button
                   key={tag}
                   variant="plain"
-                  type="button"
-                  className="otv-feedback-tag"
+                  type="button" className="otv-feedback-tag"
                   data-selected={selected ? 'true' : undefined}
                   aria-pressed={selected}
                   onClick={() => handleToggleTag(tag)}
                 >
-                  {tag}
+                  {koText(tag)}
                 </Button>
               );
             })}

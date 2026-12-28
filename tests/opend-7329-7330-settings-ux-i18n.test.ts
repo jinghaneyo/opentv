@@ -15,6 +15,7 @@ import {
   resolveLocalH3RecommendationCode,
 } from '../web/src/i18n/local-h3.ts';
 import { storageText } from '../shared/storage.ts';
+import koTable from '../web/src/i18n/ko-text.json' with { type: 'json' };
 import { settingsNav } from '../web/src/i18n/settings-nav.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -65,13 +66,13 @@ function makeReport(
 }
 
 interface LocaleExpectation {
-  localeValue: 'zh-CN' | 'en-US';
+  localeValue: 'zh-CN' | 'en-US' | 'ko-KR';
   emptyTitle: string;
   clearLabel: string;
   forbidUntranslatedEnglish: boolean;
 }
 
-const LOCALE_EXPECTATIONS: Record<'zh-CN' | 'en-US', LocaleExpectation> = {
+const LOCALE_EXPECTATIONS: Record<'zh-CN' | 'en-US' | 'ko-KR', LocaleExpectation> = {
   'zh-CN': {
     localeValue: 'zh-CN',
     emptyTitle: settingsNav['zh-CN'].noMatchingSettings,
@@ -83,6 +84,12 @@ const LOCALE_EXPECTATIONS: Record<'zh-CN' | 'en-US', LocaleExpectation> = {
     emptyTitle: settingsNav['en-US'].noMatchingSettings,
     clearLabel: settingsNav['en-US'].clearSearch,
     forbidUntranslatedEnglish: false,
+  },
+  'ko-KR': {
+    localeValue: 'ko-KR',
+    emptyTitle: (koTable as Record<string, string>)[settingsNav['en-US'].noMatchingSettings],
+    clearLabel: (koTable as Record<string, string>)[settingsNav['en-US'].clearSearch],
+    forbidUntranslatedEnglish: true,
   },
 };
 
@@ -467,6 +474,7 @@ describe('OPEND-7329 & OPEND-7330: Settings nav empty state & Local H3 i18n', ()
       });
       await page.waitForSelector('[data-testid="settings-modal"]', { timeout: 15_000 });
 
+      let korean = false;
       const switchThemeAndLocale = async (locale: 'zh-CN' | 'en-US' | 'ja-JP' | 'ko-KR', theme: 'light' | 'dark') => {
         await page.click('[data-testid="settings-nav-appearance"]');
         await page.waitForSelector(`[data-testid="settings-theme-${theme}"]`, { timeout: 5_000 });
@@ -477,8 +485,12 @@ describe('OPEND-7329 & OPEND-7330: Settings nav empty state & Local H3 i18n', ()
         await page.click('[data-testid="settings-language-select"]');
         const optionSel = `[data-testid="settings-language-select-option-${locale}"]`;
         await page.waitForSelector(optionSel, { timeout: 5_000 });
-        await page.click(optionSel);
+        // The page reloads when it enters or leaves Korean, because the ko-text table loads at startup.
+        const reloads = (locale === 'ko-KR') !== korean;
+        korean = locale === 'ko-KR';
+        await Promise.all([reloads && page.waitForNavigation({ timeout: 15_000 }), page.click(optionSel)]);
 
+        await page.waitForSelector('[data-testid="settings-nav-local-h3"]', { timeout: 15_000 });
         await page.click('[data-testid="settings-nav-local-h3"]');
         await page.waitForSelector('[data-testid="local-h3-summary"]', { timeout: 15_000 });
         await page.waitForFunction(
@@ -491,7 +503,7 @@ describe('OPEND-7329 & OPEND-7330: Settings nav empty state & Local H3 i18n', ()
       };
 
       const runCase = async (locale: 'zh-CN' | 'en-US' | 'ja-JP' | 'ko-KR', theme: 'light' | 'dark') => {
-        const expected = LOCALE_EXPECTATIONS[locale === 'zh-CN' ? 'zh-CN' : 'en-US'];
+        const expected = LOCALE_EXPECTATIONS[locale === 'ja-JP' ? 'en-US' : locale];
         await switchThemeAndLocale(locale, theme);
 
         // Verify OPEND-7330 on live or mocked report
@@ -631,7 +643,7 @@ describe('OPEND-7329 & OPEND-7330: Settings nav empty state & Local H3 i18n', ()
       // Live doctor report on host machine (zh-CN light & en-US dark)
       await runCase('zh-CN', 'light');
       await runCase('en-US', 'dark');
-      // Settings navigation and H3 use English until their translations are available.
+      // Japanese settings use English; Korean comes from the ko-text table.
       await runCase('ja-JP', 'light');
       await runCase('ko-KR', 'dark');
 

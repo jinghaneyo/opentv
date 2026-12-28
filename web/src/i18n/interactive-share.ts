@@ -96,5 +96,5 @@ const messages = {
 } as const;
 
 export function getInteractiveShareCopy(locale: Locale) {
-  return locale === 'en-US' ? messages['en-US'] : messages['zh-CN'];
+  return locale === 'zh-CN' ? messages['zh-CN'] : messages['en-US'];
 }

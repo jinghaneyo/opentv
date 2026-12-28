@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, normalizePath } from 'vite';
 import { storagePrefix } from './src/store/preferences.ts';
 import { DEFAULT_OPENTV_PORT } from '../shared/ports.ts';
+import { koPlugin } from './ko-plugin.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = __dirname;
@@ -23,7 +24,7 @@ export default defineConfig({
   define: { ...testEndpointDefine(buildEnv), ...brandViteDefine(buildEnv) },
   base: '/',
   plugins: [
-    react(),
+    react({ babel: { plugins: [koPlugin] } }),
     {
       name: 'opentv:brand',
       transformIndexHtml(html) {
@@ -94,6 +95,8 @@ export default defineConfig({
   build: {
     outDir: path.resolve(rootDir, 'dist'),
     emptyOutDir: true,
+    // i18n/ko-text.ts가 쓰는 top-level await를 지원하는 최소 브라우저.
+    target: ['es2022', 'edge89', 'firefox89', 'chrome89', 'safari15'],
     sourcemap: process.env.OPENTV_DESKTOP_SOURCEMAPS === '1' ? 'hidden' : false,
     rollupOptions: {
       output: {

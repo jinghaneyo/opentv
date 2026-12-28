@@ -3,6 +3,7 @@ import { compatibleFailure, compatibleFailureMessage, isCompatibleKeyDisable } f
 import type { ModelAdvice } from '../../../shared/model-alternatives.ts';
 import { formatModelAdvice } from '../../../shared/model-advice-copy.ts';
 import { getTranslations } from './index.ts';
+import { koActive } from './ko-text.ts';
 import type { ProviderConfig } from '../../../shared/types.ts';
 
 export function resolveProviderDisplayName(
@@ -30,18 +31,21 @@ export function resolveProviderDisplayName(
   return providerId;
 }
 
+// 이 문구들은 JSON에 있어 빌드 때 번역표와 연결되지 않으므로 한국어 사전을 직접 고른다.
+const messagesFor = (isZh: boolean) => getTranslations(isZh ? 'zh-CN' : koActive ? 'ko-KR' : 'en-US');
+
 // Called only after the canvas has decided to block. Never use copy to decide readiness.
 export function compatibleBlockReason(input: Parameters<typeof compatibleFailure>[0], isZh: boolean) {
   const { provider, model } = input;
   const failure = compatibleFailure(input) ??
     (model?.available === false && isCompatibleKeyDisable(model.disabledReason) ? { code: 'stale_catalog' as const } : undefined);
   if (!failure) return;
-  const messages = getTranslations(isZh ? 'zh-CN' : 'en-US').compatibleFailure;
+  const messages = messagesFor(isZh).compatibleFailure;
   return compatibleFailureMessage(failure, messages, resolveProviderDisplayName(provider.id, provider, isZh));
 }
 
 export function describeCompatibleFailure(advice: ModelAdvice, provider: ProviderConfig, isZh: boolean) {
-  const messages = getTranslations(isZh ? 'zh-CN' : 'en-US');
+  const messages = messagesFor(isZh);
   const reason = compatibleFailureMessage(advice.failure, messages.compatibleFailure, resolveProviderDisplayName(provider.id, provider, isZh));
   return formatModelAdvice(messages.modelAdvice, advice, provider.id, reason);
 }

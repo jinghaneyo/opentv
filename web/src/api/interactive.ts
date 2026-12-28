@@ -10,6 +10,7 @@ import type {
   StoryCanvasSyncRequest, StoryCanvasSyncResult, StoryMediaSnapshot, StoryNodeGenerateRequest,
   StoryNodeGenerateResult, StoryVideoRenderResult, ValidationReport,
 } from '@shared/interactive-types';
+import { koActive, koData } from '../i18n/ko-text';
 import { apiFetch, apiUrl } from './transport';
 
 export type StoryMutationResponse = { story: InteractiveStoryDocument; validation: ValidationReport };
@@ -145,11 +146,19 @@ export const interactiveApi = {
     const query = params.toString();
     return json<{ templates: InteractiveTemplateMeta[]; syncError?: string | null }>(
       `/interactive/templates${query ? `?${query}` : ''}`,
-    );
+    ).then(koData);
   },
   listAllStories: () => json<StoryList>('/interactive/stories'),
   listProjectStories: (projectId: string) => json<StoryList>(collection(projectId)),
-  createStory: (projectId: string, body: CreateOptions) => json<StoryMutationResponse>(collection(projectId), 'POST', body),
+  createStory: async (projectId: string, body: CreateOptions): Promise<StoryMutationResponse> => {
+    const created = await json<StoryMutationResponse>(collection(projectId), 'POST', body);
+    if (!koActive || body.mode !== 'template') return created;
+    // 샘플 이야기의 원본은 중국어라서, 만든 직후 한국어로 바꿔 저장한다.
+    const { story } = created;
+    return interactiveApi.saveStory(projectId, story.id, { ...koData(story), nodes: story.nodes.map(node => koData(node)) })
+      // fail-open: 이야기는 이미 만들어졌으므로, 번역을 저장하지 못하면 원문 그대로 연다.
+      .catch(() => created);
+  },
   importFromCanvas: (projectId: string, body: ImportOptions = {}) =>
     json<StoryMutationResponse & { importedNodes: number }>(`${collection(projectId)}/import-canvas`, 'POST', body),
   getStory: (projectId: string, storyId: string) => json<StoryMutationResponse>(item(projectId, storyId)),

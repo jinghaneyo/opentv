@@ -1,5 +1,6 @@
 import { byokBalanceMessage, imagineArtFailureMessage } from '../../../shared/imagineart-failure.ts';
 import imagineArtCopy from '../../../shared/imagineart-copy.json' with { type: 'json' };
+import { koData } from '../i18n/ko-text.ts';
 import { localVideoJobMessage } from '../i18n/local-video-job.ts';
 import { byok } from '../i18n/byok.ts';
 import { failureGuide, localizeWorkflowSummary } from '../i18n/workflow-failure.ts';
@@ -332,10 +333,10 @@ export function formatUserError(
       ? '本地视频导出失败，请检查已连接的视频或音频素材是否完整'
       : 'Local video export failed. Check that your connected clips and audio are valid.';
   }
-  if (/h3\.c|local\s+video\s+model/i.test(raw)) {
+  if (/h3\.c|sd-cli|local\s+video\s+model/i.test(raw)) {
     return isZh
-      ? '本地视频模型运行异常，请检查本机环境或切换云端模型'
-      : 'Local video model failed to run. Check your local setup or switch to a cloud model.';
+      ? '本地模型运行异常，请检查本机环境或切换云端模型'
+      : 'Local model failed to run. Check your local setup or switch to a cloud model.';
   }
   const jobMessage = localVideoJobMessage(raw, locale);
   if (jobMessage) return jobMessage;
@@ -563,5 +564,5 @@ export function formatUserError(
 
   // Preserve already-clean human-readable messages (e.g., localized validation errors)
   if (isZh && hasCjk(raw)) return raw;
-  return raw;
+  return koData(raw);
 }

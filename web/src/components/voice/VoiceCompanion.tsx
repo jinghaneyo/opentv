@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { Button } from 'open-design-ui/button';
 import { getHost } from '../../host';
 import { getTranslations } from '../../i18n';
+import { koData } from '../../i18n/ko-text';
 import { canTryStreaming, connectStreamingAsr, encodeWav16k, SAMPLE_RATE_TARGET, openVoiceCapture, useVoiceInput } from './useVoiceInput';
 import { buildWorkspacePath, homeTabToPath } from '../../router/paths';
 import { canOpenExport, canvasKey, isCanvasDraftChecking, useAppStore } from '../../store/useAppStore';
@@ -26,13 +27,7 @@ import { createDelegateQueue, resampleToInt16, startAmphionLiveSession, type Amp
 import { captureDesktopWindowDataUrl, OpenSkydiveCursorSvg, sendDesktopCursorOverlay } from './OpenSkydiveCursorSvg';
 import { OpenSkydivePermissionCard } from './OpenSkydivePermissionCard';
 import { VoiceDock, matchesVoiceShortcut, type useDockPosition } from './VoiceDock';
-import {
-  formatShortVisionLabel,
-  observeOpenSkydiveVisibility,
-  readOpenSkydivePrefs,
-  subscribeOpenSkydivePrefs,
-  writeOpenSkydivePrefs,
-} from './openSkydivePrefs';
+import { formatShortVisionLabel, observeOpenSkydiveVisibility, readOpenSkydivePrefs, subscribeOpenSkydivePrefs, writeOpenSkydivePrefs } from './openSkydivePrefs';
 import { LazyStyle } from '../common/LazyStyle';
 import voiceCss from '@/components/voice/voiceStyles';
 import type {
@@ -271,7 +266,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
         getVoiceStatus(locale, signal, false, sttEngine === 'duplex')
           .then((data) => {
             if (signal.aborted || !data) return;
-            setBackendStatus(data);
+            setBackendStatus(koData(data));
             // Auto-adopt the best available vision model if the stored spec is unavailable or legacy.
             if (Array.isArray(data.visionModels) && typeof data.defaultVisionModel === 'string' && data.defaultVisionModel) {
               const cur = visionModelSpecRef.current;
@@ -658,7 +653,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
               ok: boolean;
               summary: string;
             };
-            useAppStore.getState().pushToast(data.summary, data.ok ? 'success' : 'warning');
+            useAppStore.getState().pushToast(koData(data.summary), data.ok ? 'success' : 'warning');
             break;
           }
         }
@@ -2924,7 +2919,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
           style={{ transform: `translate3d(${Math.round(cursor.x)}px, ${Math.round(cursor.y)}px, 0)` }}
         >
           <OpenSkydiveCursorSvg />
-          {cursor.label && <span className="otv-vc-cursor-bubble">{cursor.label}</span>}
+          {cursor.label && <span className="otv-vc-cursor-bubble">{koData(cursor.label)}</span>}
         </div>
       )}
 
@@ -3090,7 +3085,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
               {isZh
                 ? `预演计划 (${dryRunPreview.commands.length} 步)：`
                 : `Dry-run plan (${dryRunPreview.commands.length} steps): `}
-              {dryRunPreview.commands.map((c) => c.label || c.raw).slice(0, 3).join(' → ')}
+              {dryRunPreview.commands.map((c) => koData(c.label) || c.raw).slice(0, 3).join(' → ')}
             </span>
             <div className="otv-ff-pill-btns">
               <Button type="button" variant="primary" size="xs" className="otv-sk-primary-btn" onClick={() => void runDryRunPreviewNow()}>
@@ -3334,7 +3329,7 @@ export function VoiceCompanion({ position, startListening, temporaryExpansion, o
                             className={`otv-vc-action-tag ${a.type.startsWith('os.') ? 'is-os' : ''}`}
                           >
                             {a.type.startsWith('os.') ? '💻 ' : '⚡ '}
-                            {a.label || a.type}
+                            {koData(a.label) || a.type}
                           </span>
                         ))}
                       </div>

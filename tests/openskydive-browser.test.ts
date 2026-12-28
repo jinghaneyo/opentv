@@ -35,7 +35,7 @@ async function openCompanion(t: TestContext, delayEngine?: () => Promise<void | 
     resolve: { alias: { '@': path.resolve('web/src'), '@shared': path.resolve('shared') } },
     esbuild: { jsx: 'automatic' },
     build: {
-      write: false, cssCodeSplit: false,
+      write: false, cssCodeSplit: false, target: 'es2022',
       rollupOptions: { input: 'tests/fixtures/openskydive.tsx', output: { entryFileNames: 'entry.js' } },
     },
   });

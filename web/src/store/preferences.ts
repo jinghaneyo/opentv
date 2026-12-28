@@ -51,7 +51,9 @@ export function localPreferences(storage?: Pick<Storage, 'getItem' | 'setItem' |
   return {
     hasStoredData() {
       try {
-        return Boolean(getStorage().length);
+        const target = getStorage();
+        // 번역표 표시(i18n/ko-text.ts)는 사용자 설정이 아니므로, 그것만 있으면 빈 저장소로 본다.
+        return (target.length ?? 0) > (target.getItem('opentv.koText') === null ? 0 : 1);
       } catch {
         // fail-open: the native profile snapshot is still available.
         return false;

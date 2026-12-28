@@ -16,6 +16,7 @@ import type { MaterialCategory, MaterialPreset } from '@shared/types';
 import { MaterialVisualPreview } from '@/components/common/MaterialVisualPreview';
 import { useAppStore } from '@/store/useAppStore';
 import { useI18n } from '@/store/useI18n';
+import { koData } from '@/i18n/ko-text';
 import { OPENTV_PRESET_MIME } from '@/utils/canvasDrop';
 import { FloatingDrawerShell } from './FloatingDrawerShell';
 
@@ -312,12 +313,12 @@ export const MaterialSquareDrawer: React.FC = () => {
                   {isZh ? preset.name : preset.nameEn}
                 </span>
                 <span className="otv-material-card-desc">
-                  {preset.characterSheet ? preset.characterSheet.wardrobe : preset.description}
+                  {koData(preset.characterSheet ? preset.characterSheet.wardrobe : preset.description)}
                 </span>
                 <div className="otv-material-card-tags">
                   {preset.tags.slice(0, 2).map((tag) => (
                     <span key={tag} className="otv-badge otv-drawer-badge-sm">
-                      {tag}
+                      {koData(tag)}
                     </span>
                   ))}
                 </div>

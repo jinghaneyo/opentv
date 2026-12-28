@@ -15,6 +15,8 @@ import {
   zhSeedanceBanner,
 } from './seedance-banner.ts';
 import type { Locale } from './locale.ts';
+import { compatibleFailureCopy } from '../../../shared/compatible-failure.ts';
+import { modelAdviceCopy } from '../../../shared/model-advice-copy.ts';
 export type { Locale } from './locale.ts';
 
 const en = { mediaRetry: mediaRetryCopy['en-US'], fileSeparator: ', ', skillCatalog: { overwrite: 'Overwrite and update', warning: 'OpenTV will back up the current folder first. Updating replaces all files in the active folder and discards your local edits.', keep: 'Keep local version', backup: 'Backup saved to', local: 'Chat uses your installed copy, including local edits. The files below preview the catalog version.', community: 'Community', install: 'Install', offline: 'Included with OpenTV. You can review and install this skill offline.', preserved: 'An update is available. Your local changes have been preserved.', available: 'Update available' }, ...enBase, fileTranscription: transcriptionEn, canvasDraft: enCanvasDraft, seedanceBanner: enSeedanceBanner };
@@ -113,7 +115,7 @@ const ja = { ...en, mediaRetry: mediaRetryCopy['ja-JP'], fileSeparator: '、',
   nativeAudioSilent: 'このモデルでは無音の動画のみ生成されます',
   ...jaNavigation,
 } };
-const ko = { ...en, mediaRetry: mediaRetryCopy['ko-KR'],
+const ko = { ...en, mediaRetry: mediaRetryCopy['ko-KR'], compatibleFailure: compatibleFailureCopy['ko-KR'], modelAdvice: modelAdviceCopy['ko-KR'],
   directorFunding: {
     switching: '전환 중…',
     title: '잔액 부족',

@@ -99,7 +99,7 @@ import {
 import {
   computeVisiblePromptLength,
   formatFallbackMentionLabel,
-  formatSlotLabel,
+  formatSlotLabel, slotMentionToken,
   type PromptMentionKind,
   type PromptMentionRef,
 } from '@shared/prompt-mentions';
@@ -1756,7 +1756,7 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
     const reservedSlotLabels = new Set<string>();
     for (const item of rawItems) {
       reservedSlotLabels.add(item.slotLabel.trim().toLowerCase());
-      reservedSlotLabels.add(item.altSlotLabel.trim().toLowerCase());
+      reservedSlotLabels.add(item.altSlotLabel.trim().toLowerCase()).add(slotMentionToken(item.kind, item.slotIndex).toLowerCase());
     }
 
     // Reserve all slot labels and non-colliding raw labels before allocating disambiguated tokens
@@ -1806,7 +1806,7 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
         ((rawLabelCounts.get(norm) ?? 0) > 1 || reservedSlotLabels.has(norm));
       return {
         ...item,
-        token: isDup ? item.slotLabel : item.label,
+        token: isDup ? (isZh ? item.slotLabel : slotMentionToken(item.kind, item.slotIndex)) : item.label,
         hasDuplicateLabel: isDup,
         nodeUniqueToken: nodeMeta?.token,
       };
@@ -1825,7 +1825,7 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
     for (const item of thumbs) {
       const aliases = [
         item.slotLabel,
-        item.altSlotLabel,
+        item.altSlotLabel, slotMentionToken(item.kind, item.slotIndex),
         item.hasDuplicateLabel ? item.nodeUniqueToken : item.label,
         item.nodeId,
         item.relativePath,
@@ -2005,7 +2005,7 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
         [
           refItem.token,
           refItem.slotLabel,
-          refItem.altSlotLabel,
+          refItem.altSlotLabel, slotMentionToken(refItem.kind, refItem.slotIndex),
           refItem.label,
           refItem.nodeUniqueToken,
         ]

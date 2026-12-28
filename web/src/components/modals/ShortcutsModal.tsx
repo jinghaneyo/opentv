@@ -4,6 +4,7 @@ import RiKeyboardBoxLine from 'open-design-ui/icons/keyboard-box-line';
 import { IconButton } from 'open-design-ui/icon-button';
 import { useAppStore } from '../../store/useAppStore';
 import { useI18n } from '../../store/useI18n';
+import { koData } from '../../i18n/ko-text';
 import { detectClientPlatform, getModKeyLabel } from '../../utils/canvasInput';
 
 export function ShortcutsModal() {
@@ -72,7 +73,7 @@ export function ShortcutsModal() {
               }}
             >
               <span style={{ fontSize: 'var(--od-text-sm)' }}>{item.desc}</span>
-              <span className="otv-badge" style={{ fontFamily: 'var(--otv-font-mono)' }}>{item.key}</span>
+              <span className="otv-badge" style={{ fontFamily: 'var(--otv-font-mono)' }}>{koData(item.key)}</span>
             </div>
           ))}
         </div>

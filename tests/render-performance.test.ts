@@ -31,7 +31,7 @@ test('idle viewport, editor playback and hidden UI work', { timeout: 120_000 }, 
       return code.replace(new RegExp('export const ' + name + '[^]*?=> \\{'), '$& window.counts.' + key + '++;');
     } }],
     build: {
-      write: false, cssCodeSplit: false,
+      write: false, cssCodeSplit: false, target: 'es2022',
       rollupOptions: { input: 'tests/fixtures/render-performance.tsx', output: { entryFileNames: 'entry.js' } },
     },
   });

@@ -8,5 +8,10 @@
     "unconfirmed": "Reference image editing is unconfirmed for this model. Check the editing protocol in Settings.",
     "missing_endpoint": "This provider has no available endpoint for this task.",
     "editing_unsupported": "This model does not support reference image editing."
+  },
+  "ko-KR": {
+    "unconfirmed": "이 모델이 참조 이미지 편집을 지원하는지 확인되지 않았습니다. 설정에서 편집 프로토콜을 확인하세요.",
+    "missing_endpoint": "이 공급자에는 이 작업에 쓸 수 있는 엔드포인트가 없습니다.",
+    "editing_unsupported": "이 모델은 참조 이미지 편집을 지원하지 않습니다."
   }
 }
