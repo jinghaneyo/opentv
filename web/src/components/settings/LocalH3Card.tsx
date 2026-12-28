@@ -133,7 +133,7 @@ export function LocalH3Card() {
     }, 2000, null);
   }, [launchState?.running, loadLaunchLogs, loadStatus]);
 
-  const localProvider = providers.find((p) => p.kind === 'local-video' && p.enabled);
+  const localProvider = providers.find((p) => p.kind === 'local-video' && p.enabled && p.id !== 'local-wan');
   const runningService = report?.services.find((s) => s.running);
   const h3cService = report?.services.find((s) => s.engine === 'h3c');
   const h3NcnnService = report?.services.find((s) => s.engine === 'h3-ncnn');

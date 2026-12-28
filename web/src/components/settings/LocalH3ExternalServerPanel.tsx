@@ -32,7 +32,7 @@ const PRESETS: Array<{
 function initialEndpoint(provider: LocalH3ExternalServerPanelProps['savedProvider'], telaEndpoint?: string): Endpoint {
   if (provider?.baseUrl && /^https?:\/\//i.test(provider.baseUrl)) {
     const engine = detectLocalVideoEngine(provider);
-    if (engine !== 'h3c' && engine !== 'h3-ncnn') return { engine, url: provider.baseUrl };
+    if (engine !== 'h3c' && engine !== 'h3-ncnn' && engine !== 'sd-cpp') return { engine, url: provider.baseUrl };
   }
   return { engine: 'tela', url: telaEndpoint || PRESETS[0].url };
 }

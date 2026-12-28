@@ -119,7 +119,7 @@ import { DEFAULT_FAL_QUEUE_URL, falCatalogUrl, generateFalMedia, listFalModels }
 import { LOCAL_CODING_AGENT_PROVIDER_ID, parseLocalCodingAgentId } from '../../shared/local-agent-models.ts';
 import type { VideoOrderUpdate } from './media-recovery.ts';
 import { preflightSyncVideo, confirmedSyncRequest, assertLipsyncAudioSupport, canResolveCompatibleVideo, checkCompatibleLimits, checkProviderSupport, endpointChanged, isConfigured, localFallback, pinnedCompatibleVideo, sanitizeProviderForClient, withDefaultKey } from './provider-support.ts';
-import { localH3Model, routedH3Model } from './local-video-models.ts';
+import { localH3Model, offersLocalModel, routedH3Model } from './local-video-models.ts';
 import { unavailableLocalImage } from './local-image.ts';
 import { localFailure } from './local-diagnostics.ts';
 import { generateLocalAgentText } from './local-agent-text.ts';
@@ -2372,7 +2372,7 @@ export class ProviderService {
     }
     if (localModel || rawModel.startsWith('local/')) {
       const locals = enabled.filter(p => p.kind === 'local-video');
-      const localProviderId = localModel?.ownerId ?? locals.find(p => p.id === rawProviderId)?.id ?? locals[0]?.id ?? 'local-minimax-h3';
+      const localProviderId = localModel?.ownerId ?? (locals.find(p => p.id === rawProviderId) ?? locals.find(p => offersLocalModel(p, localModel?.id ?? rawModel)) ?? locals[0])?.id ?? 'local-minimax-h3';
       // Preserve stored aliases except where the canvas needs Ref2VA's required input mode.
       return { model: localModel?.id.endsWith('-ref2va') ? localModel.id : rawModel, providerId: localProviderId };
     }
