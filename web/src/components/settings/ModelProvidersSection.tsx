@@ -770,7 +770,7 @@ export function ModelProvidersSection() {
               )}
 
               {/* Local MiniMax H3 dedicated inline setup & doctor card */}
-              {activeProvider.kind === 'local-video' && <LocalH3Card />}
+              {activeProvider.kind === 'local-video' && activeProvider.id !== 'local-wan' && <LocalH3Card />}
 
               {/* BYOK Configuration Card (only for non-account & non-local-video providers) */}
               {activeProvider.kind !== 'opendesign-account' && activeProvider.kind !== 'local-video' && (

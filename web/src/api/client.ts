@@ -1,5 +1,6 @@
 import type { CreateSessionInput, UpdateAgentSessionPatch } from '@shared/agent-session-utils';
 import type { Locale } from '../i18n/locale';
+import { koData } from '../i18n/ko-text';
 import type { StitchOptions } from './stitch-options';
 import { BRAND } from '../../../shared/brand.ts';
 import type { RunConfirmation, RunReview } from '@shared/run-review';
@@ -52,13 +53,7 @@ import type {
 } from '@shared/types';
 import type { OpenTvHookId } from '@shared/tracking-config';
 import type { UiPreferenceWriteSource } from '@shared/ui-preferences';
-import type {
-  AgentId,
-  AgentModelsStatus,
-  AgentStatus,
-  PreviewResult,
-  RestoreResult,
-} from '@shared/agent-models';
+import type { AgentId, AgentModelsStatus, AgentStatus, PreviewResult, RestoreResult } from '@shared/agent-models';
 import {
   detectClientSurface,
   getTrackingRequestHeaders,
@@ -723,7 +718,7 @@ export const api = {
       qs ? `/templates?${qs}` : '/templates',
       opts?.refresh ? { cache: 'no-store' } : undefined,
     );
-    const templates = unwrap<WorkflowTemplate[]>(data, 'templates');
+    const templates = koData(unwrap<WorkflowTemplate[]>(data, 'templates'));
     const syncError =
       data &&
       typeof data === 'object' &&
@@ -830,7 +825,7 @@ export const api = {
     const data = await request<{ warnings?: ModelCatalogWarning[] }>(`/models${params.size ? `?${params}` : ''}`, mounted ? undefined : {
       headers: { 'X-OpenTV-Catalog-Retry': globalThis.document?.hidden ? 'background' : manual ? 'manual' : 'automatic' },
     });
-    const models = unwrap<ModelDescriptor[]>(data, 'models');
+    const models = koData(unwrap<ModelDescriptor[]>(data, 'models'));
     return { models: Array.isArray(models) ? models : [], warnings: Array.isArray(data?.warnings) ? data.warnings : [] };
   },
 
@@ -907,7 +902,7 @@ export const api = {
 
   async listLocalAgents(refresh?: boolean): Promise<LocalAgentInfo[]> {
     const data = await request<unknown>(`/agents${refresh ? '?refresh=true' : ''}`);
-    return unwrap<LocalAgentInfo[]>(data, 'agents');
+    return koData(unwrap<LocalAgentInfo[]>(data, 'agents'));
   },
 
   async saveCustomAgent(agent: LocalAgentInfo): Promise<LocalAgentInfo[]> {
@@ -1225,7 +1220,7 @@ export const api = {
   },
 
   async getMcpConfig(): Promise<McpConfigResponse> {
-    return request<McpConfigResponse>('/mcp/config');
+    return koData(await request<McpConfigResponse>('/mcp/config'));
   },
 
   async getScultaStatus(): Promise<ScultaStatus> {
@@ -1234,7 +1229,7 @@ export const api = {
 
   async listScultaPresets(): Promise<ScultaPreset[]> {
     const data = await request<unknown>('/3d/sculta/presets');
-    return unwrap<ScultaPreset[]>(data, 'presets');
+    return koData(unwrap<ScultaPreset[]>(data, 'presets'));
   },
 
   async buildSculta3d(

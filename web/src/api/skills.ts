@@ -10,8 +10,11 @@ import type {
   SkillOrigin,
   SkillRecord,
 } from '@shared/skill-catalog';
-import { apiRequest } from './client';
+import { koData } from '../i18n/ko-text';
+import { apiRequest as fetchJson } from './client';
 import { apiUrl } from './transport';
+
+const apiRequest = async <T>(path: string, init?: RequestInit) => koData(await fetchJson<T>(path, init));
 
 export interface SkillCatalogResponse {
   skills: SkillRecord[];

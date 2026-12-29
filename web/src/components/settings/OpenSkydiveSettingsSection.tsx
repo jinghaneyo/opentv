@@ -12,6 +12,7 @@ import RiShieldCheckLine from 'open-design-ui/icons/shield-check-line';
 import RiStopLine from 'open-design-ui/icons/stop-line';
 import { Button } from 'open-design-ui/button';
 import { getHost, nativePermissions, relaunchAndReturn, type NativePermissionSnapshot } from '../../host';
+import { koData } from '../../i18n/ko-text';
 import { useI18n } from '../../store/useI18n';
 import { useAppStore } from '../../store/useAppStore';
 import { LazyStyle } from '../common/LazyStyle';
@@ -75,7 +76,7 @@ export function OpenSkydiveSettingsSection() {
         fetch(`/api/voice-companion/local-models${qs}`, { signal }),
       ]);
       if (statusRes.ok) {
-        const data = (await statusRes.json()) as {
+        const data = koData(await statusRes.json()) as {
           amphionLiveReady?: boolean;
           visionModels?: VisionModelOption[];
           defaultVisionModel?: string;
@@ -93,7 +94,7 @@ export function OpenSkydiveSettingsSection() {
         }
       }
       if (localRes.ok) {
-        const ldata = (await localRes.json()) as { models: LocalModelEntry[]; totalInstalledMb: number | null };
+        const ldata = koData(await localRes.json()) as { models: LocalModelEntry[]; totalInstalledMb: number | null };
         if (signal.aborted) return;
         setLocalModels(ldata.models || []);
         setTotalMb(ldata.totalInstalledMb ?? null);
@@ -202,7 +203,7 @@ export function OpenSkydiveSettingsSection() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: 'qwen2.5-vl-7b' }),
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; running?: boolean; starting?: boolean; error?: string };
+      const data = koData(await res.json().catch(() => ({}))) as { ok?: boolean; running?: boolean; starting?: boolean; error?: string };
       if (!res.ok || !data.ok) {
         pushToast(data.error || (isZh ? '启动内置本地视觉模型失败' : 'Failed to start local VLM'), 'error');
       } else {
@@ -240,7 +241,7 @@ export function OpenSkydiveSettingsSection() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id }),
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const data = koData(await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) {
         pushToast(data.error || (isZh ? '下载启动失败' : 'Failed to start download'), 'error');
       }
@@ -271,7 +272,7 @@ export function OpenSkydiveSettingsSection() {
     setBusyId(m.id);
     try {
       const res = await fetch(`/api/voice-companion/local-models/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const data = koData(await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) {
         pushToast(data.error || (isZh ? '删除失败' : 'Failed to delete'), 'error');
       } else {

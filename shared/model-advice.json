@@ -14,5 +14,13 @@
     "account": "When you run, assets go to {name}. Your OpenDesign workspace is billed.",
     "provider": "When you run, assets go to {name}, which handles billing.",
     "select": "Switch model"
+  },
+  "ko-KR": {
+    "editing_unsupported": "이 공급자는 참조 이미지 편집을 지원하지 않습니다.",
+    "separator": " ",
+    "suggestion": "{name}의 {model} 모델을 사용해 보세요.",
+    "account": "실행하면 에셋이 {name}(으)로 전송되고, 비용은 OpenDesign 워크스페이스에 청구됩니다.",
+    "provider": "실행하면 에셋이 {name}(으)로 전송되고, 비용은 해당 공급자가 청구합니다.",
+    "select": "모델 전환"
   }
 }

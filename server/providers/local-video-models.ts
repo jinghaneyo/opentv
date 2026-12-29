@@ -1,3 +1,4 @@
+import { detectLocalVideoEngine } from '../../shared/local-video-engine.ts';
 import type { ModelDescriptor, ProviderConfig } from '../../shared/types.ts';
 import { MissingProviderCredentialsError } from './errors.ts';
 import { unavailableLocalImage } from './local-image.ts';
@@ -57,11 +58,79 @@ export function routedH3Model(providers: ProviderConfig[], raw: string, provider
   return { id: (owner && providerH3Model(owner, raw))?.id ?? model.id, ownerId: owner?.id };
 }
 
+export const KLEIN_MODEL = 'local/flux.2-klein-4b';
+// 8GB 그래픽카드에서 네 장은 되고 여덟 장은 메모리가 모자라 실패한다.
+export const MAX_REFERENCES = 4;
+const sdCppModels: Array<Omit<ModelDescriptor, 'providerId'>> = [{
+  id: 'local/wan2.2-lightx2v',
+  name: 'Wan 2.2 Local (Image-to-Video)',
+  displayName: 'Wan 2.2 · Local Free',
+  providerKind: 'local-video',
+  modality: 'video',
+  categories: ['IMAGE-TO-VIDEO', 'FIRST-LAST-FRAME', 'LOCAL'],
+  description: 'Turns a starting image into a silent clip of up to 5 seconds on this PC. $0 cloud cost.',
+  costTier: 'budget-10x',
+  priceUsd: 0,
+  priceUnit: 'second',
+  priceLabel: 'Local · Free',
+  supportedModes: ['image-to-video', 'first-last-frame'],
+  defaultParams: { duration: 5, resolution: '360p' },
+  capabilities: {
+    durations: [3, 4, 5], defaultDuration: 5,
+    resolutions: ['360p'], defaultResolution: '360p',
+    aspectRatios: ['16:9', '9:16', '1:1'], defaultAspectRatio: '16:9',
+  },
+  estimatedSeconds: 257,
+  supportsAudioOutput: false,
+  supportsFirstLastFrame: true,
+}, {
+  id: 'local/z-image-turbo',
+  name: 'Z-Image Turbo Local (Text-to-Image)',
+  displayName: 'Z-Image Turbo · Local Free',
+  providerKind: 'local-video',
+  modality: 'image',
+  categories: ['TEXT-TO-IMAGE', 'LOCAL'],
+  description: 'Draws a new image from text on this PC. Reference images are not supported. $0 cloud cost.',
+  costTier: 'budget-10x',
+  priceUsd: 0,
+  priceUnit: 'image',
+  priceLabel: 'Local · Free',
+  supportedModes: ['text-to-image'],
+  defaultParams: { resolution: '1K' },
+  capabilities: {
+    resolutions: ['1K'], defaultResolution: '1K',
+    aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4'], defaultAspectRatio: '16:9',
+  },
+  estimatedSeconds: 40,
+}, {
+  id: KLEIN_MODEL,
+  name: 'FLUX.2 klein Local (Image-to-Image)',
+  displayName: 'FLUX.2 klein · Local Free',
+  providerKind: 'local-video',
+  modality: 'image',
+  categories: ['IMAGE-TO-IMAGE', 'LOCAL'],
+  description: 'Draws a new scene on this PC that keeps the people in your reference images. $0 cloud cost.',
+  costTier: 'budget-10x',
+  priceUsd: 0,
+  priceUnit: 'image',
+  priceLabel: 'Local · Free',
+  supportedModes: ['image-to-image'],
+  supportsReferenceImages: true,
+  defaultParams: { resolution: '1K' },
+  capabilities: {
+    maxInputImages: MAX_REFERENCES,
+    resolutions: ['1K'], defaultResolution: '1K',
+    aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4'], defaultAspectRatio: '16:9',
+  },
+  estimatedSeconds: 30,
+}];
+
 export function buildLocalVideoModels(
   provider: ProviderConfig,
   engine: LocalVideoEngine,
 ): ModelDescriptor[] {
   const providerId = provider.id || 'local-minimax-h3';
+  if (engine === 'sd-cpp') return sdCppModels.map(model => ({ ...model, providerId }));
   const isNcnn = engine === 'h3-ncnn';
   const isTela = engine === 'tela';
   const curated: ModelDescriptor[] = [
@@ -155,4 +224,9 @@ export function buildLocalVideoModels(
     });
   }
   return curated.filter(m => m.modality === 'video' || (m.modality === 'image' && !isNcnn && engine !== 'h3c'));
+}
+
+/** 켜진 로컬 제공업체가 여럿일 때, 이 모델을 실제로 가진 쪽인지 알려 준다. */
+export function offersLocalModel(provider: ProviderConfig, id: string) {
+  return [...buildLocalVideoModels(provider, detectLocalVideoEngine(provider)), ...provider.customModels ?? []].some(m => m.id === id);
 }

@@ -18,5 +18,15 @@
     "unsupported_scale": "This model does not support {scale}× upscaling.",
     "image_limit": "This model supports at most {limit} input images.",
     "single_image": "This model supports at most 1 input image."
+  },
+  "ko-KR": {
+    "missing_source": "원본 이미지를 업로드하거나 연결하세요.",
+    "disabled": "{name} 또는 선택한 모델이 꺼져 있습니다. 설정을 확인하세요.",
+    "missing_key": "설정에서 {name} API 키를 등록하세요.",
+    "stale_catalog": "모델 목록이 오래됐거나 불러오지 못했습니다. 새로고침한 뒤 다시 시도하세요.",
+    "unsupported_spec": "이 모델은 선택한 화면 비율이나 해상도를 지원하지 않습니다.",
+    "unsupported_scale": "이 모델은 {scale}배 확대를 지원하지 않습니다.",
+    "image_limit": "이 모델은 입력 이미지를 최대 {limit}장까지 지원합니다.",
+    "single_image": "이 모델은 입력 이미지를 최대 1장까지 지원합니다."
   }
 }

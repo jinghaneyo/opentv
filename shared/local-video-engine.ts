@@ -1,6 +1,6 @@
 import type { LocalH3ServiceInfo, ProviderConfig } from './types.ts';
 
-export type LocalVideoEngine = LocalH3ServiceInfo['engine'];
+export type LocalVideoEngine = LocalH3ServiceInfo['engine'] | 'sd-cpp';
 
 export function isTelaEndpointUrl(rawUrl?: string): boolean {
   const trimmed = (rawUrl || '').trim();
@@ -41,7 +41,8 @@ export function detectLocalVideoEngine(
     explicit === 'sglang' ||
     explicit === 'tela' ||
     explicit === 'h3c' ||
-    explicit === 'h3-ncnn'
+    explicit === 'h3-ncnn' ||
+    explicit === 'sd-cpp'
   ) {
     return explicit;
   }

@@ -11,6 +11,7 @@ desktop/release/
 .env.*.local
 .DS_Store
 *.log
+.service.stop
 .opentv-test-tmp*
 .e2e-artifacts/
 desktop/.media/

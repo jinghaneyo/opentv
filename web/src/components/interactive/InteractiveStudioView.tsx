@@ -31,6 +31,7 @@ import RiUploadLine from 'open-design-ui/icons/upload-line';
 import RiVideoAddLine from 'open-design-ui/icons/video-add-line';
 import { getStoryNodeProductionStage } from '@shared/interactive-engine';
 import { INTERACTIVE_TEMPLATES } from '@shared/interactive-templates';
+import { koData } from '@/i18n/ko-text';
 import { validateInteractiveStory } from '@shared/interactive-validator';
 import type { InteractiveShareStatusResponse } from '@shared/interactive-share';
 import type {
@@ -89,7 +90,7 @@ function Studio({ projectId, canvasId, initialStoryId }: InteractiveStudioViewPr
   const portalContainer = use(PortalContainer);
   const canvas = canvasId || activeCanvasId || undefined;
   const [stories, setStories] = useState<InteractiveStorySummary[]>([]);
-  const [templates, setTemplates] = useState<InteractiveTemplateMeta[]>(INTERACTIVE_TEMPLATES);
+  const [templates, setTemplates] = useState<InteractiveTemplateMeta[]>(() => koData(INTERACTIVE_TEMPLATES));
   const [story, setStory] = useState<Story | null>(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);

@@ -1,3 +1,4 @@
+import { koData } from '@/i18n/ko-text';
 import { getInteractiveShareCopy } from '@/i18n/interactive-share';
 import { getInteractiveStudioCopy } from '@/i18n/interactive-studio';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -180,7 +181,7 @@ export function InteractiveHubView() {
   const pushToast = useAppStore(state => state.pushToast);
   const navigate = useNavigate();
   const [stories, setStories] = useState<InteractiveStorySummary[]>();
-  const [templates, setTemplates] = useState<InteractiveTemplateMeta[]>(INTERACTIVE_TEMPLATES);
+  const [templates, setTemplates] = useState<InteractiveTemplateMeta[]>(() => koData(INTERACTIVE_TEMPLATES));
   const [refreshingTemplates, setRefreshingTemplates] = useState(false);
   const [creatingTemplateId, setCreatingTemplateId] = useState<string | null>(null);
   const [shareTarget, setShareTarget] = useState<{ projectId: string; story: InteractiveStoryDocument } | null>(null);

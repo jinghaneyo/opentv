@@ -73,6 +73,13 @@ export function formatSlotLabel(kind: string, slotIndex: number, isZh: boolean):
   }
 }
 
+const SLOT_TOKENS: Partial<Record<string, string>> = { image: 'Image', video: 'Video', audio: 'Audio' };
+
+/** Slot name saved inside prompts. Unlike formatSlotLabel, it is never translated for display. */
+export function slotMentionToken(kind: string, slotIndex: number): string {
+  return `${SLOT_TOKENS[kind] ?? 'Asset'} ${slotIndex}`;
+}
+
 export function formatFallbackMentionLabel(
   token: string,
   kind: PromptMentionKind,

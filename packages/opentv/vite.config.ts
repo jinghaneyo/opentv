@@ -45,6 +45,14 @@ export default defineConfig({
       },
     },
     {
+      // The mounted product has no Korean text table, so keep it out of the bundle budget.
+      name: 'opentv:mounted-ko-text',
+      load(id) {
+        if (id !== normalizePath(resolve(import.meta.dirname, '../../web/src/i18n/ko-text.ts'))) return;
+        return 'export const koActive = false; export const koText = text => text; export const koData = value => value;';
+      },
+    },
+    {
       name: 'opentv:store-react-peer',
       enforce: 'pre',
       resolveId(id, importer) {

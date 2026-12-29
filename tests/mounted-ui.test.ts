@@ -17,7 +17,7 @@ test('mounted UI isolates slots, portals, animations and stage loading', {
     esbuild: { jsx: 'automatic' },
     css: { postcss: config },
     build: {
-      write: false, cssCodeSplit: false,
+      write: false, cssCodeSplit: false, target: 'es2022',
       rollupOptions: { input: 'tests/fixtures/mounted-ui.tsx', output: { entryFileNames: 'entry.js' } },
     },
   });

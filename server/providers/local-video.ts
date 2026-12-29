@@ -208,6 +208,7 @@ export async function testLocalVideoConnection(
     }
 
     if (engine === 'h3-ncnn') return testH3NcnnConnection(provider, modelCount, startedAt);
+    if (engine === 'sd-cpp') return (await import('./sd-cpp.ts')).testSdCppConnection(provider, modelCount, startedAt);
     if (engine === 'tela') return testTelaConnection(provider, modelCount, startedAt);
 
     const baseUrl = cleanHttpBaseUrl(provider.baseUrl);
@@ -928,10 +929,9 @@ export async function generateLocalVideo(opts: LocalVideoGenerationOptions): Pro
     const release = await reserveH3('use');
     return generateViaH3NcnnCli({ ...opts, resolveMedia: resolveInputMedia }).finally(release);
   }
+  if (engine === 'sd-cpp') return (await import('./sd-cpp.ts')).generateViaWan({ ...opts, resolveMedia: resolveInputMedia });
   await opts.beforeDispatch?.();
-  if (engine === 'sglang') {
-    return generateViaSglangVideo(opts);
-  }
+  if (engine === 'sglang') return generateViaSglangVideo(opts);
   if (engine === 'tela') {
     const { width, height } = computeDimensions(opts.aspectRatio, opts.resolution, 32);
     return generateViaTelaVideo({
@@ -1006,14 +1006,10 @@ export async function generateLocalImage(opts: LocalImageGenerationOptions): Pro
     await preflightLocalImage(opts, Boolean(opts.referenceImages?.length), opts.signal);
   }
   opts.signal?.throwIfAborted();
+  if (engine === 'sd-cpp') return (await import('./sd-cpp.ts')).generateSdCppImage({ ...opts, resolveMedia: resolveInputMedia });
   await opts.beforeDispatch?.();
   if (engine === 'tela') {
-    return generateViaTelaImage({
-      ...opts,
-      width,
-      height,
-      resolveMedia: resolveInputMedia,
-    });
+    return generateViaTelaImage({ ...opts, width, height, resolveMedia: resolveInputMedia });
   }
 
   if (engine === 'sglang') {

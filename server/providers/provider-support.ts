@@ -8,7 +8,7 @@ import { compatibleVideoProtocol } from '../../shared/compatible-provider.ts';
 import { currentGeneration } from '../generation-tracking.ts';
 import { MissingProviderCredentialsError, ModelUnavailableError } from './errors.ts';
 import { detectLocalVideoEngine } from './local-video.ts';
-import { providerH3Model } from './local-video-models.ts';
+import { buildLocalVideoModels, providerH3Model } from './local-video-models.ts';
 import { LocalImageError, unavailableLocalImage } from './local-image.ts';
 import { localFailure } from './local-diagnostics.ts';
 
@@ -46,6 +46,8 @@ export function checkProviderSupport(provider: ProviderConfig, modality: ModelMo
     : provider.kind === 'local-video'
     ? modality === 'audio' || modality === 'text' ||
       (modality === 'image' && (engine === 'h3c' || engine === 'h3-ncnn')) ||
+      (engine === 'sd-cpp' && Boolean(modelId) &&
+        buildLocalVideoModels(provider, engine).find(m => m.id === modelId)?.modality !== modality) ||
       Boolean(local && local.modality !== modality)
     : provider.kind === 'openai-compatible' && modality === 'video' && !canResolveCompatibleVideo(provider, modelId);
   if (unsupported) {
